@@ -174,6 +174,7 @@
       <button type="button" data-filter="eje" class="filter-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent hover:bg-neutral-100 dark:hover:bg-darkHover transition"><span class="w-2.5 h-2.5 rounded-full" style="background:#F97316"></span>Ejercicio</button>
       <button type="button" data-filter="ing" class="filter-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent hover:bg-neutral-100 dark:hover:bg-darkHover transition"><span class="w-2.5 h-2.5 rounded-full" style="background:#EAB308"></span>Inglés</button>
       <button type="button" data-filter="plan" class="filter-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent hover:bg-neutral-100 dark:hover:bg-darkHover transition"><span class="w-2.5 h-2.5 rounded-full" style="background:#64748B"></span>Planificación</button>
+      <button type="button" data-filter="prod" class="filter-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent hover:bg-neutral-100 dark:hover:bg-darkHover transition"><span class="w-2.5 h-2.5 rounded-full" style="background:#EC4899"></span>Producción</button>
       <button type="button" id="clearFilterBtn" class="hidden ml-1 px-2.5 py-1 rounded-full bg-neutral-900 text-white dark:bg-white dark:text-black font-medium hover:opacity-90 transition">Mostrar todo</button>
     </div>
     <div class="flex items-center gap-3 text-neutral-400 dark:text-neutral-500">
@@ -276,6 +277,7 @@
               <button type="button" data-hex="#EF4444" class="w-5 h-5 rounded-full bg-[#EF4444] hover:scale-110 transition" title="#EF4444"></button>
               <button type="button" data-hex="#8B5CF6" class="w-5 h-5 rounded-full bg-[#8B5CF6] hover:scale-110 transition" title="Psicología (#8B5CF6)"></button>
               <button type="button" data-hex="#64748B" class="w-5 h-5 rounded-full bg-[#64748B] hover:scale-110 transition" title="Planificación (#64748B)"></button>
+              <button type="button" data-hex="#EC4899" class="w-5 h-5 rounded-full bg-[#EC4899] hover:scale-110 transition" title="Producción (#EC4899)"></button>
             </div>
           </div>
         </div>
@@ -376,7 +378,8 @@
         lec:  { color: '#10B981', label: 'Lecturas personales' },
         eje:  { color: '#F97316', label: 'Ejercicio' },
         ing:  { color: '#EAB308', label: 'Inglés' },
-        plan: { color: '#64748B', label: 'Planificación' }
+        plan: { color: '#64748B', label: 'Planificación' },
+        prod: { color: '#EC4899', label: 'Producción' }
       };
       const ev = (n, date, cat, title, notes = '') => ({
         id: 'seed-' + String(n).padStart(3, '0'), title, date,
@@ -1176,11 +1179,13 @@
             });
 
             state.events = Array.from(existingMap.values());
+            let tasksAdded = 0, goalsAdded = 0;
             if (parsed && !Array.isArray(parsed)) {
               if (Array.isArray(parsed.tasks)) {
                 const tm = new Map(tasks.map(t => [t.id, t]));
                 parsed.tasks.forEach(t => { if (t && t.id && t.title) tm.set(t.id, t); });
                 tasks = Array.from(tm.values());
+                tasksAdded = parsed.tasks.filter(t => t && t.id && t.title).length;
                 saveTasks();
               }
               if (Array.isArray(parsed.lists) && parsed.lists.length >= 2) {
@@ -1189,12 +1194,17 @@
               }
               if (parsed.goals && typeof parsed.goals === 'object') {
                 goals = Object.assign({}, goals, parsed.goals);
+                goalsAdded = Object.values(parsed.goals).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0);
                 saveGoals();
               }
             }
             saveEvents();
             render();
-            showToast(`${addedCount} eventos importados`);
+            const parts = [];
+            if (addedCount) parts.push(`${addedCount} ${addedCount === 1 ? 'evento' : 'eventos'}`);
+            if (tasksAdded) parts.push(`${tasksAdded} ${tasksAdded === 1 ? 'tarea' : 'tareas'}`);
+            if (goalsAdded) parts.push(`${goalsAdded} ${goalsAdded === 1 ? 'meta' : 'metas'}`);
+            showToast(parts.length ? `Importado: ${parts.join(', ')}` : 'El archivo no tenía nada para importar');
           } catch (err) {
             showToast('Archivo JSON inválido');
           } finally {
@@ -1363,6 +1373,23 @@
           </div>`;
       }
 
+      function goalCat(g) {
+        if (g.cat && CATS[g.cat]) return g.cat;
+        const t = String(g.text || '').toLowerCase().replace(/^meta del año\s*·\s*/, '');
+        if (t.startsWith('psicolog')) return 'psi';
+        if (t.startsWith('derecho')) return 'der';
+        if (t.startsWith('inglés') || t.startsWith('ingles')) return 'ing';
+        if (t.startsWith('lista ')) return 'lec';
+        if (t.startsWith('producci')) return 'prod';
+        return '';
+      }
+
+      function goalTextStyle(g) {
+        const cat = CATS[goalCat(g)];
+        if (!cat) return g.done ? 'text-decoration-line:line-through;' : '';
+        return `text-decoration-line:${g.done ? 'underline line-through' : 'underline'};text-decoration-color:${g.done ? '#9CA3AF' : cat.color};text-decoration-thickness:2px;text-underline-offset:3px;`;
+      }
+
       // --- Vista Año: solo meses, con metas ---
       function renderYearView() {
         const year = state.currentDate.getFullYear();
@@ -1370,7 +1397,7 @@
         let html = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 p-3 flex-1">`;
         for (let m = 0; m < 12; m++) {
           const key = `${year}-${String(m + 1).padStart(2, '0')}`;
-          const list = goals[key] || [];
+          const list = (goals[key] || []).filter(g => !state.filter || goalCat(g) === state.filter);
           const doneCount = list.filter(g => g.done).length;
           const isCurrent = now.getFullYear() === year && now.getMonth() === m;
           html += `
@@ -1384,7 +1411,7 @@
                   <li class="group flex items-start gap-2 text-xs">
                     <button type="button" data-goal-toggle="${g.id}" data-goal-month="${key}"
                       class="mt-0.5 w-3.5 h-3.5 rounded-full border ${g.done ? 'bg-neutral-900 border-neutral-900 dark:bg-white dark:border-white' : 'border-neutral-300 dark:border-neutral-600 hover:border-neutral-900 dark:hover:border-white'} shrink-0 transition"></button>
-                    <span class="flex-1 leading-snug ${g.done ? 'line-through text-neutral-400 dark:text-neutral-500' : ''}">${escapeHtml(g.text)}</span>
+                    <span class="flex-1 leading-snug ${g.done ? 'text-neutral-400 dark:text-neutral-500' : ''}" style="${goalTextStyle(g)}">${escapeHtml(g.text)}</span>
                     <button type="button" data-goal-del="${g.id}" data-goal-month="${key}" title="Eliminar"
                       class="opacity-0 group-hover:opacity-100 text-neutral-400 hover:text-red-600 dark:hover:text-red-400 transition leading-none">×</button>
                   </li>`).join('')}
@@ -1481,7 +1508,7 @@
           const text = gi.value.trim();
           if (!text) return;
           const key = gi.dataset.goalAdd;
-          (goals[key] = goals[key] || []).push({ id: newId(), text, done: false });
+          (goals[key] = goals[key] || []).push({ id: newId(), text, done: false, cat: state.filter || '' });
           saveGoals(); render();
           const again = calendarContainer.querySelector(`[data-goal-add="${key}"]`);
           if (again) again.focus();
