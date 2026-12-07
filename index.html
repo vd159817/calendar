@@ -1,0 +1,1639 @@
+<!DOCTYPE html>
+<html lang="es" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calendario Minimalista</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            darkBg: '#0d0d0d',
+            darkCard: '#141414',
+            darkHover: '#1c1c1c',
+            darkBorder: '#242424',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Ajustes minimalistas globales y scrollbars sutiles */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Barra de desplazamiento discreta */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(150, 150, 150, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(150, 150, 150, 0.45);
+    }
+
+    /* Filtros de categoría */
+    .filter-chip.is-active { background: rgba(120,120,120,0.14); border-color: rgba(120,120,120,0.35); font-weight: 600; color: inherit; }
+    .filter-chip.is-dim { opacity: 0.4; }
+
+    /* Input color nativo limpio */
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: none;
+      padding: 0;
+      background: none;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    input[type="color"]::-webkit-color-swatch {
+      border: none;
+      border-radius: 0.5rem;
+    }
+  </style>
+</head>
+<body class="bg-white text-neutral-900 dark:bg-darkBg dark:text-neutral-100 min-h-screen flex flex-col antialiased selection:bg-neutral-900 selection:text-white dark:selection:bg-white dark:selection:text-black">
+
+  <!-- Barra Superior Minimalista -->
+  <header class="w-full border-b border-neutral-200/80 dark:border-darkBorder bg-white/80 dark:bg-darkBg/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      
+      <!-- Izquierda: Título del mes/año + Navegación -->
+      <div class="flex items-center gap-2 sm:gap-4">
+        <div id="navGroup" class="flex items-center gap-1">
+          <button id="prevBtn" title="Anterior" class="p-2 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-darkHover transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <button id="todayBtn" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-neutral-200 dark:border-darkBorder hover:bg-neutral-100 dark:hover:bg-darkHover transition">
+            Hoy
+          </button>
+          <button id="nextBtn" title="Siguiente" class="p-2 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-darkHover transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        <h1 id="currentRangeLabel" class="text-base sm:text-lg font-medium tracking-tight capitalize truncate">
+          <!-- Se llena dinámicamente -->
+        </h1>
+      </div>
+
+      <!-- Derecha: Selector de vista, Exportar/Importar, Nuevo Evento, Tema -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5">
+        
+        <!-- Interruptor Vista Mensual / Semanal -->
+        <div class="inline-flex p-0.5 rounded-lg bg-neutral-100 dark:bg-darkCard border border-neutral-200/60 dark:border-darkBorder">
+          <button data-view="month" title="Mes (2)" class="px-2.5 sm:px-3 py-1 text-xs font-medium rounded-md transition">
+            Mes
+          </button>
+          <button data-view="week" title="Semana (1)" class="px-2.5 sm:px-3 py-1 text-xs font-medium rounded-md transition">
+            Semana
+          </button>
+          <button data-view="year" title="Año (3)" class="px-2.5 sm:px-3 py-1 text-xs font-medium rounded-md transition">
+            Año
+          </button>
+          <button data-view="tasks" title="Tareas (4)" class="px-2.5 sm:px-3 py-1 text-xs font-medium rounded-md transition">
+            Tareas
+          </button>
+        </div>
+
+        <!-- Menú Exportar / Importar -->
+        <div class="relative" id="dataMenuWrapper">
+          <button id="dataMenuBtn" title="Exportar o importar datos" class="p-2 sm:px-3 sm:py-1.5 rounded-lg border border-neutral-200 dark:border-darkBorder text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            <span class="hidden md:inline">Datos</span>
+          </button>
+
+          <!-- Dropdown discreto -->
+          <div id="dataDropdown" class="hidden absolute right-0 mt-2 w-48 rounded-xl bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder shadow-lg py-1.5 z-40 text-xs">
+            <button id="exportJsonBtn" class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 transition">
+              <span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span>
+              Exportar respaldo (JSON)
+            </button>
+            <button id="exportCsvBtn" class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 transition">
+              <span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span>
+              Exportar tabla (CSV)
+            </button>
+            <div class="my-1 border-t border-neutral-100 dark:border-darkBorder"></div>
+            <label class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 cursor-pointer transition">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              Importar respaldo JSON
+              <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Botón Nuevo Evento -->
+        <button id="newEventBtn" class="px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-black text-xs font-medium hover:opacity-90 flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          <span class="hidden sm:inline">Nuevo</span>
+        </button>
+
+        <!-- Selector Tema Claro / Oscuro -->
+        <button id="themeToggleBtn" title="Cambiar tema" class="p-2 rounded-lg border border-neutral-200 dark:border-darkBorder text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-darkHover transition">
+          <!-- Icono Sol (visible en oscuro) -->
+          <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <!-- Icono Luna (visible en claro) -->
+          <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Filtros por categoría + atajos -->
+  <div class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 pt-3 pb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[11px] text-neutral-500 dark:text-neutral-400">
+    <div class="flex flex-wrap items-center gap-1" id="filterBar">
+      <button type="button" data-filter="psi" class="filter-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent hover:bg-neutral-100 dark:hover:bg-darkHover transition"><span class="w-2.5 h-2.5 rounded-full" style="background:#8B5CF6"></span>Psicología</button>
+      <button type="button" data-filter="der" class="filter-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent hover:bg-neutral-100 dark:hover:bg-darkHover transition"><span class="w-2.5 h-2.5 rounded-full" style="background:#2563EB"></span>Derecho</button>
+      <button type="button" data-filter="lec" class="filter-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent hover:bg-neutral-100 dark:hover:bg-darkHover transition"><span class="w-2.5 h-2.5 rounded-full" style="background:#10B981"></span>Lecturas</button>
+      <button type="button" data-filter="eje" class="filter-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent hover:bg-neutral-100 dark:hover:bg-darkHover transition"><span class="w-2.5 h-2.5 rounded-full" style="background:#F97316"></span>Ejercicio</button>
+      <button type="button" data-filter="ing" class="filter-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent hover:bg-neutral-100 dark:hover:bg-darkHover transition"><span class="w-2.5 h-2.5 rounded-full" style="background:#EAB308"></span>Inglés</button>
+      <button type="button" data-filter="plan" class="filter-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent hover:bg-neutral-100 dark:hover:bg-darkHover transition"><span class="w-2.5 h-2.5 rounded-full" style="background:#64748B"></span>Planificación</button>
+      <button type="button" id="clearFilterBtn" class="hidden ml-1 px-2.5 py-1 rounded-full bg-neutral-900 text-white dark:bg-white dark:text-black font-medium hover:opacity-90 transition">Mostrar todo</button>
+    </div>
+    <div class="flex items-center gap-3 text-neutral-400 dark:text-neutral-500">
+      <span id="eventCounterLabel">0 eventos</span>
+    </div>
+  </div>
+
+  <!-- Contenedor Principal del Calendario -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row gap-4">
+    <div id="calendarContainer" class="flex-1 min-w-0 flex flex-col border border-neutral-200/90 dark:border-darkBorder rounded-2xl overflow-hidden bg-white dark:bg-darkCard shadow-xs">
+      <!-- Renderizado dinámico de Vista Mensual o Semanal -->
+    </div>
+
+    <!-- Panel fijo: agenda del día seleccionado -->
+    <aside id="dayPanel" class="w-full lg:w-80 xl:w-96 shrink-0 lg:sticky lg:top-20 lg:self-start flex flex-col max-h-[calc(100vh-6rem)] border border-neutral-200/90 dark:border-darkBorder rounded-2xl bg-white dark:bg-darkCard overflow-hidden">
+      <div class="px-5 py-4 border-b border-neutral-100 dark:border-darkBorder flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[11px] uppercase tracking-wider text-neutral-400 dark:text-neutral-500 font-medium">Agenda del día</p>
+          <h2 id="dayAgendaTitle" class="text-base font-semibold capitalize mt-0.5 truncate"></h2>
+        </div>
+        <button id="dayAgendaAddBtn" class="shrink-0 px-3 py-1.5 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-black text-xs font-medium hover:opacity-90 flex items-center gap-1 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          Agregar
+        </button>
+      </div>
+      <div id="dayAgendaList" class="p-5 overflow-y-auto space-y-3 flex-1 min-h-[160px]"></div>
+    </aside>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: CREAR / EDITAR EVENTO (Con selector HEX)         -->
+  <!-- ========================================================= -->
+  <div id="eventModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 dark:bg-black/70 backdrop-blur-xs">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder shadow-xl overflow-hidden transform transition-all">
+      <div class="px-5 py-4 border-b border-neutral-100 dark:border-darkBorder flex items-center justify-between">
+        <h2 id="eventModalTitle" class="text-sm font-semibold tracking-tight">Nuevo evento</h2>
+        <button id="closeEventModalBtn" class="p-1 rounded-lg text-neutral-400 hover:text-neutral-800 dark:hover:text-white transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="eventForm" class="p-5 space-y-4 text-xs">
+        <input type="hidden" id="eventIdInput" />
+
+        <!-- Título -->
+        <div>
+          <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Título</label>
+          <input type="text" id="eventTitleInput" required placeholder="Ej. Revisión de diseño, Reunión..."
+            class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 text-sm transition" />
+        </div>
+
+        <!-- Fecha y Todo el día -->
+        <div class="grid grid-cols-2 gap-3 items-end">
+          <div>
+            <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Fecha</label>
+            <input type="date" id="eventDateInput" required
+              class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition" />
+          </div>
+          <div class="pb-2">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="eventAllDayInput" class="rounded border-neutral-300 dark:border-darkBorder accent-neutral-900 dark:accent-white w-4 h-4" />
+              <span class="text-neutral-700 dark:text-neutral-300 font-medium">Todo el día</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Horas Inicio / Fin -->
+        <div id="timeFieldsWrapper" class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Hora inicio</label>
+            <input type="time" id="eventStartInput" value="09:00"
+              class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition" />
+          </div>
+          <div>
+            <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Hora fin</label>
+            <input type="time" id="eventEndInput" value="10:00"
+              class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition" />
+          </div>
+        </div>
+
+        <!-- Color personalizado con código HEX -->
+        <div>
+          <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Color personalizado (HEX)</label>
+          <div class="flex items-center gap-2.5">
+            <!-- Selector visual nativo -->
+            <input type="color" id="eventColorPicker" value="#2563eb" class="w-9 h-9 rounded-lg cursor-pointer shrink-0 border border-neutral-200 dark:border-darkBorder" />
+            
+            <!-- Input de texto HEX -->
+            <div class="relative flex-1">
+              <input type="text" id="eventHexInput" value="#2563EB" maxlength="7" placeholder="#RRGGBB"
+                class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder font-mono uppercase focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition" />
+            </div>
+
+            <!-- Muestras rápidas minimalistas -->
+            <div class="flex items-center gap-1.5" id="colorSwatches">
+              <button type="button" data-hex="#2563EB" class="w-5 h-5 rounded-full bg-[#2563EB] hover:scale-110 transition" title="Derecho (#2563EB)"></button>
+              <button type="button" data-hex="#10B981" class="w-5 h-5 rounded-full bg-[#10B981] hover:scale-110 transition" title="Lecturas personales (#10B981)"></button>
+              <button type="button" data-hex="#F97316" class="w-5 h-5 rounded-full bg-[#F97316] hover:scale-110 transition" title="Ejercicio (#F97316)"></button>
+              <button type="button" data-hex="#EAB308" class="w-5 h-5 rounded-full bg-[#EAB308] hover:scale-110 transition" title="Inglés (#EAB308)"></button>
+              <button type="button" data-hex="#EF4444" class="w-5 h-5 rounded-full bg-[#EF4444] hover:scale-110 transition" title="#EF4444"></button>
+              <button type="button" data-hex="#8B5CF6" class="w-5 h-5 rounded-full bg-[#8B5CF6] hover:scale-110 transition" title="Psicología (#8B5CF6)"></button>
+              <button type="button" data-hex="#64748B" class="w-5 h-5 rounded-full bg-[#64748B] hover:scale-110 transition" title="Planificación (#64748B)"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Notas -->
+        <div>
+          <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Notas (opcional)</label>
+          <textarea id="eventNotesInput" rows="2" placeholder="Detalles, enlace o ubicación..."
+            class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 resize-none transition"></textarea>
+        </div>
+
+        <!-- Acciones -->
+        <div class="pt-2 flex items-center justify-between gap-2">
+          <button type="button" id="deleteEventBtn" class="hidden px-3 py-2 rounded-xl text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 font-medium transition">
+            Eliminar
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="cancelEventBtn" class="px-3.5 py-2 rounded-xl border border-neutral-200 dark:border-darkBorder hover:bg-neutral-100 dark:hover:bg-darkHover font-medium transition">
+              Cancelar
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-black font-medium hover:opacity-90 transition">
+              Guardar
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CREAR / EDITAR TAREA -->
+  <div id="taskModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 dark:bg-black/70 backdrop-blur-xs">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-neutral-100 dark:border-darkBorder flex items-center justify-between">
+        <h2 id="taskModalTitle" class="text-sm font-semibold tracking-tight">Nueva tarea</h2>
+        <button id="closeTaskModalBtn" type="button" class="p-1 rounded-lg text-neutral-400 hover:text-neutral-800 dark:hover:text-white transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="taskForm" class="p-5 space-y-4 text-xs">
+        <input type="hidden" id="taskIdInput" />
+        <div>
+          <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Título</label>
+          <input type="text" id="taskTitleInput" required class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Estado</label>
+            <select id="taskStatusInput" class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition"></select>
+          </div>
+          <div>
+            <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Categoría</label>
+            <select id="taskCatInput" class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition"></select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Fecha límite (opcional)</label>
+          <input type="date" id="taskDueInput" class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition" />
+        </div>
+        <div>
+          <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Notas (opcional)</label>
+          <textarea id="taskNotesInput" rows="2" class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 resize-none transition"></textarea>
+        </div>
+        <div class="pt-2 flex items-center justify-between gap-2">
+          <button type="button" id="deleteTaskBtn" class="hidden px-3 py-2 rounded-xl text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 font-medium transition">Eliminar</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="cancelTaskBtn" class="px-3.5 py-2 rounded-xl border border-neutral-200 dark:border-darkBorder hover:bg-neutral-100 dark:hover:bg-darkHover font-medium transition">Cancelar</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-black font-medium hover:opacity-90 transition">Guardar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Notificación Toast discreta -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div id="toastMessage" class="px-4 py-2.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-black text-xs font-medium shadow-lg">
+      Acción completada
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- LÓGICA DE LA APLICACIÓN                                   -->
+  <!-- ========================================================= -->
+  <script>
+    (() => {
+      // =========================================================
+      // DATOS DEL MES (diciembre 2026): se editan aquí o en el calendario
+      // Categorías: psi = Psicología · der = Derecho · lec = Lecturas personales
+      //             eje = Ejercicio · ing = Inglés · plan = Planificación
+      // Si cambias SEED_VERSION, los eventos "seed-" se reemplazan por esta lista;
+      // los eventos que crees tú a mano se conservan.
+      // =========================================================
+      const SEED_VERSION = '2026-12-v3-plantilla';
+      const STORAGE_SEED_KEY = 'minimal_calendar_seed_version_v1';
+      const CATS = {
+        psi:  { color: '#8B5CF6', label: 'Psicología' },
+        der:  { color: '#2563EB', label: 'Derecho' },
+        lec:  { color: '#10B981', label: 'Lecturas personales' },
+        eje:  { color: '#F97316', label: 'Ejercicio' },
+        ing:  { color: '#EAB308', label: 'Inglés' },
+        plan: { color: '#64748B', label: 'Planificación' }
+      };
+      const ev = (n, date, cat, title, notes = '') => ({
+        id: 'seed-' + String(n).padStart(3, '0'), title, date,
+        allDay: true, startTime: '', endTime: '', color: CATS[cat].color, notes
+      });
+      const SEED_EVENTS = [];
+
+      // --- CONSTANTES Y ESTADO ---
+      const STORAGE_EVENTS_KEY = 'minimal_calendar_events_v1';
+      const STORAGE_THEME_KEY = 'minimal_calendar_theme_v1';
+      const STORAGE_VIEW_KEY = 'minimal_calendar_view_v1';
+
+      const MONTHS_ES = [
+        'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+        'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
+      ];
+      const DAYS_SHORT_ES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+      const DAYS_FULL_ES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+      let state = {
+        currentDate: new Date(),
+        view: (['month', 'week', 'year', 'tasks'].includes(localStorage.getItem(STORAGE_VIEW_KEY)) ? localStorage.getItem(STORAGE_VIEW_KEY) : 'month'),
+        events: [],
+        selectedAgendaDateStr: null,
+        filter: null // clave de categoría o null
+      };
+
+      // --- ELEMENTOS DEL DOM ---
+      const htmlEl = document.documentElement;
+      const calendarContainer = document.getElementById('calendarContainer');
+      const currentRangeLabel = document.getElementById('currentRangeLabel');
+      const eventCounterLabel = document.getElementById('eventCounterLabel');
+
+      // Botones navegación y vistas
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const todayBtn = document.getElementById('todayBtn');
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      const newEventBtn = document.getElementById('newEventBtn');
+
+      // Menú Datos (Exportar / Importar)
+      const dataMenuBtn = document.getElementById('dataMenuBtn');
+      const dataDropdown = document.getElementById('dataDropdown');
+      const exportJsonBtn = document.getElementById('exportJsonBtn');
+      const exportCsvBtn = document.getElementById('exportCsvBtn');
+      const importJsonInput = document.getElementById('importJsonInput');
+
+      // Modal Evento
+      const eventModal = document.getElementById('eventModal');
+      const eventModalTitle = document.getElementById('eventModalTitle');
+      const eventForm = document.getElementById('eventForm');
+      const eventIdInput = document.getElementById('eventIdInput');
+      const eventTitleInput = document.getElementById('eventTitleInput');
+      const eventDateInput = document.getElementById('eventDateInput');
+      const eventAllDayInput = document.getElementById('eventAllDayInput');
+      const timeFieldsWrapper = document.getElementById('timeFieldsWrapper');
+      const eventStartInput = document.getElementById('eventStartInput');
+      const eventEndInput = document.getElementById('eventEndInput');
+      const eventColorPicker = document.getElementById('eventColorPicker');
+      const eventHexInput = document.getElementById('eventHexInput');
+      const eventNotesInput = document.getElementById('eventNotesInput');
+      const deleteEventBtn = document.getElementById('deleteEventBtn');
+      const closeEventModalBtn = document.getElementById('closeEventModalBtn');
+      const cancelEventBtn = document.getElementById('cancelEventBtn');
+
+      // Modal Agenda del Día (Alt + Clic)
+      const dayAgendaTitle = document.getElementById('dayAgendaTitle');
+      const dayAgendaList = document.getElementById('dayAgendaList');
+      const dayAgendaAddBtn = document.getElementById('dayAgendaAddBtn');
+
+      // Toast
+      const toastEl = document.getElementById('toast');
+      const toastMessageEl = document.getElementById('toastMessage');
+      let toastTimer = null;
+
+      // --- UTILIDADES DE FECHA Y FORMATO ---
+      function toDateStr(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function parseDateStr(str) {
+        const [y, m, d] = str.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function isSameDay(d1, d2) {
+        return d1.getFullYear() === d2.getFullYear() &&
+               d1.getMonth() === d2.getMonth() &&
+               d1.getDate() === d2.getDate();
+      }
+
+      function getMondayOfWeek(date) {
+        const d = new Date(date);
+        const day = d.getDay();
+        const diff = (day === 0 ? -6 : 1) - day;
+        d.setDate(d.getDate() + diff);
+        d.setHours(0, 0, 0, 0);
+        return d;
+      }
+
+      function formatLongDateEs(dateStr) {
+        const d = parseDateStr(dateStr);
+        const dayName = DAYS_FULL_ES[d.getDay()];
+        return `${dayName}, ${d.getDate()} de ${MONTHS_ES[d.getMonth()]} de ${d.getFullYear()}`;
+      }
+
+      function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      function normalizeHex(val) {
+        let hex = val.trim().toUpperCase();
+        if (!hex.startsWith('#')) hex = '#' + hex;
+        if (/^#[0-9A-F]{6}$/.test(hex)) return hex;
+        return null;
+      }
+
+      function showToast(msg) {
+        toastMessageEl.textContent = msg;
+        toastEl.classList.remove('opacity-0', 'translate-y-2');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('opacity-0', 'translate-y-2');
+        }, 2600);
+      }
+
+      // --- PERSISTENCIA (localStorage) ---
+      function loadEvents() {
+        try {
+          const raw = localStorage.getItem(STORAGE_EVENTS_KEY);
+          state.events = raw ? JSON.parse(raw) : [];
+        } catch (e) {
+          console.error('Error cargando eventos:', e);
+          state.events = [];
+        }
+        try {
+          if (localStorage.getItem(STORAGE_SEED_KEY) !== SEED_VERSION) {
+            state.events = state.events
+              .filter(ev => !String(ev.id).startsWith('seed-'))
+              .concat(SEED_EVENTS);
+            localStorage.setItem(STORAGE_SEED_KEY, SEED_VERSION);
+            saveEvents();
+          }
+        } catch (e) {
+          if (!state.events.some(ev => String(ev.id).startsWith('seed-'))) {
+            state.events = state.events.concat(SEED_EVENTS);
+          }
+        }
+      }
+
+      function saveEvents() {
+        try {
+          localStorage.setItem(STORAGE_EVENTS_KEY, JSON.stringify(state.events));
+          updateEventCounter();
+        } catch (e) {
+          showToast('Error al guardar en almacenamiento local');
+        }
+      }
+
+      function updateEventCounter() {
+        if (state.view === 'tasks') {
+          const c = visibleTasks().length;
+          eventCounterLabel.textContent = state.filter ? `${c} de ${tasks.length} tareas` : `${c} ${c === 1 ? 'tarea' : 'tareas'}`;
+          return;
+        }
+        if (state.view === 'year') {
+          const s = yearGoalStats(state.currentDate.getFullYear());
+          eventCounterLabel.textContent = `${s.done} de ${s.total} metas`;
+          return;
+        }
+        const count = visibleEvents().length;
+        const total = state.events.length;
+        eventCounterLabel.textContent = state.filter
+          ? `${count} de ${total} eventos`
+          : `${count} ${count === 1 ? 'evento' : 'eventos'}`;
+      }
+
+      // --- TEMA CLARO / OSCURO ---
+      function initTheme() {
+        const saved = localStorage.getItem(STORAGE_THEME_KEY);
+        if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          htmlEl.classList.add('dark');
+        } else {
+          htmlEl.classList.remove('dark');
+        }
+      }
+
+      function toggleTheme() {
+        const isDark = htmlEl.classList.toggle('dark');
+        localStorage.setItem(STORAGE_THEME_KEY, isDark ? 'dark' : 'light');
+      }
+
+      // --- ORDENAMIENTO CRONOLÓGICO DE EVENTOS ---
+      function categoryOf(ev) {
+        const c = String(ev.color || '').toUpperCase();
+        return Object.keys(CATS).find(k => CATS[k].color.toUpperCase() === c) || null;
+      }
+
+      function visibleEvents() {
+        return state.filter ? state.events.filter(ev => categoryOf(ev) === state.filter) : state.events;
+      }
+
+      function updateFilterUI() {
+        document.querySelectorAll('.filter-chip').forEach(btn => {
+          const active = state.filter === btn.dataset.filter;
+          btn.classList.toggle('is-active', active);
+          btn.classList.toggle('is-dim', !!state.filter && !active);
+        });
+        document.getElementById('clearFilterBtn').classList.toggle('hidden', !state.filter);
+      }
+
+      function setFilter(key) {
+        state.filter = (state.filter === key) ? null : key;
+        render();
+        if (state.selectedAgendaDateStr) renderDayAgendaList();
+      }
+
+      document.getElementById('filterBar').addEventListener('click', (e) => {
+        if (e.target.closest('#clearFilterBtn')) { state.filter = null; render(); if (state.selectedAgendaDateStr) renderDayAgendaList(); return; }
+        const btn = e.target.closest('[data-filter]');
+        if (btn) setFilter(btn.dataset.filter);
+      });
+
+      function getEventsForDate(dateStr) {
+        return visibleEvents()
+          .filter(ev => ev.date === dateStr)
+          .sort((a, b) => {
+            if (a.allDay && !b.allDay) return -1;
+            if (!a.allDay && b.allDay) return 1;
+            if (a.allDay && b.allDay) return a.title.localeCompare(b.title);
+            return (a.startTime || '00:00').localeCompare(b.startTime || '00:00');
+          });
+      }
+
+      // --- RENDERIZADO PRINCIPAL ---
+      function render() {
+        updateViewButtons();
+        updateHeaderLabel();
+        updateEventCounter();
+        updateFilterUI();
+
+        const isCal = state.view === 'month' || state.view === 'week';
+        document.getElementById('dayPanel').classList.toggle('hidden', !isCal);
+        document.getElementById('navGroup').classList.toggle('hidden', state.view === 'tasks');
+        if (isCal) updateDayPanel();
+
+        if (state.view === 'month') renderMonthView();
+        else if (state.view === 'week') renderWeekView();
+        else if (state.view === 'year') renderYearView();
+        else renderTasksView();
+      }
+
+      function updateViewButtons() {
+        const activeClasses = ['bg-white', 'dark:bg-darkHover', 'text-neutral-900', 'dark:text-white', 'shadow-2xs'];
+        const inactiveClasses = ['text-neutral-500', 'dark:text-neutral-400', 'hover:text-neutral-900', 'dark:hover:text-white'];
+        document.querySelectorAll('[data-view]').forEach(btn => {
+          const on = btn.dataset.view === state.view;
+          btn.classList.add(...(on ? activeClasses : inactiveClasses));
+          btn.classList.remove(...(on ? inactiveClasses : activeClasses));
+        });
+      }
+
+      function updateHeaderLabel() {
+        const d = state.currentDate;
+        if (state.view === 'year') { currentRangeLabel.textContent = String(d.getFullYear()); return; }
+        if (state.view === 'tasks') { currentRangeLabel.textContent = 'Tareas'; return; }
+        if (state.view === 'month') {
+          currentRangeLabel.textContent = `${MONTHS_ES[d.getMonth()]} ${d.getFullYear()}`;
+        } else {
+          const monday = getMondayOfWeek(d);
+          const sunday = new Date(monday);
+          sunday.setDate(monday.getDate() + 6);
+
+          if (monday.getMonth() === sunday.getMonth()) {
+            currentRangeLabel.textContent = `${monday.getDate()} – ${sunday.getDate()} de ${MONTHS_ES[monday.getMonth()]} ${monday.getFullYear()}`;
+          } else {
+            currentRangeLabel.textContent = `${monday.getDate()} ${MONTHS_ES[monday.getMonth()].slice(0, 3)} – ${sunday.getDate()} ${MONTHS_ES[sunday.getMonth()].slice(0, 3)} ${sunday.getFullYear()}`;
+          }
+        }
+      }
+
+      // --- VISTA MENSUAL ---
+      function renderMonthView() {
+        const year = state.currentDate.getFullYear();
+        const month = state.currentDate.getMonth();
+        const firstDayOfMonth = new Date(year, month, 1);
+        const startOffset = (firstDayOfMonth.getDay() + 6) % 7; // Lunes = 0
+        const gridStart = new Date(year, month, 1 - startOffset);
+        const today = new Date();
+
+        let html = `
+          <!-- Cabecera días de la semana -->
+          <div class="grid grid-cols-7 border-b border-neutral-200/80 dark:border-darkBorder bg-neutral-50/60 dark:bg-darkBg/40">
+            ${DAYS_SHORT_ES.map((day, idx) => {
+              const isWeekendHeader = idx === 5 || idx === 6; // Sáb o Dom
+              return `
+              <div class="py-2.5 text-center text-[11px] font-medium uppercase tracking-wider ${
+                isWeekendHeader
+                  ? 'text-red-600 dark:text-red-400'
+                  : 'text-neutral-500 dark:text-neutral-400'
+              }">
+                ${day}
+              </div>
+            `;
+            }).join('')}
+          </div>
+          <!-- Cuadrícula 42 días (6 semanas) -->
+          <div class="grid grid-cols-7 grid-rows-6 flex-1 divide-x divide-y divide-neutral-100 dark:divide-darkBorder">
+        `;
+
+        for (let i = 0; i < 42; i++) {
+          const cellDate = new Date(gridStart);
+          cellDate.setDate(gridStart.getDate() + i);
+          const dateStr = toDateStr(cellDate);
+          const isCurrentMonth = cellDate.getMonth() === month;
+          const isToday = isSameDay(cellDate, today);
+          const dayOfWeek = cellDate.getDay();
+          const isWeekend = dayOfWeek === 0 || dayOfWeek === 6; // Domingo (0) o Sábado (6)
+          const dayEvents = getEventsForDate(dateStr);
+
+          // Color y estilo del número del día
+          let numberColorClass = '';
+          if (isToday) {
+            numberColorClass = isWeekend
+              ? 'bg-red-600 text-white dark:bg-red-500 dark:text-white font-semibold'
+              : 'bg-neutral-800 text-white dark:bg-neutral-200 dark:text-black font-semibold';
+          } else if (isWeekend) {
+            numberColorClass = 'text-red-600 dark:text-red-400 font-normal';
+          } else {
+            numberColorClass = 'text-[#737373] dark:text-[#999999] font-normal';
+          }
+
+          html += `
+            <div data-date="${dateStr}"
+              class="day-cell group min-h-[104px] sm:min-h-[124px] p-1.5 sm:p-2.5 flex flex-col cursor-pointer transition-colors hover:bg-neutral-50/90 dark:hover:bg-darkHover/60 ${!isCurrentMonth ? 'opacity-40' : ''} ${dateStr === state.selectedAgendaDateStr ? 'bg-neutral-100/80 dark:bg-darkHover/70' : ''}">
+              
+              <div class="flex items-start justify-between mb-1.5">
+                <span class="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-full text-[1.25rem] sm:text-[1.4rem] leading-none tracking-tight ${numberColorClass}">
+                  ${cellDate.getDate()}
+                </span>
+                
+              </div>
+
+              <div class="space-y-1 overflow-y-auto max-h-[76px] pr-0.5">
+                ${dayEvents.slice(0, 3).map(ev => `
+                  <div data-event-id="${ev.id}"
+                    class="event-chip ${ev.done ? 'opacity-50 line-through' : ''} px-1.5 py-0.5 rounded-md text-[11px] leading-tight truncate flex items-center gap-1.5 bg-neutral-100/90 dark:bg-darkBg border border-neutral-200/50 dark:border-darkBorder hover:border-neutral-400 dark:hover:border-neutral-600 transition"
+                    title="${escapeHtml(ev.title)}">
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${evColor(ev)}"></span>
+                    <span class="truncate font-medium text-neutral-800 dark:text-neutral-200">
+                      ${!ev.allDay && ev.startTime ? `<span class="text-neutral-400 dark:text-neutral-500 font-normal mr-0.5">${ev.startTime}</span>` : ''}${escapeHtml(ev.title)}
+                    </span>
+                  </div>
+                `).join('')}
+                ${dayEvents.length > 3 ? `
+                  <div class="text-[10px] font-medium text-neutral-400 dark:text-neutral-500 pl-1">
+                    +${dayEvents.length - 3} más
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }
+
+        html += `</div>`;
+        calendarContainer.innerHTML = html;
+      }
+
+      // --- VISTA SEMANAL ---
+      function renderWeekView() {
+        const monday = getMondayOfWeek(state.currentDate);
+        const today = new Date();
+
+        let html = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-7 flex-1 divide-y xl:divide-y-0 xl:divide-x divide-neutral-100 dark:divide-darkBorder">
+        `;
+
+        for (let i = 0; i < 7; i++) {
+          const dayDate = new Date(monday);
+          dayDate.setDate(monday.getDate() + i);
+          const dateStr = toDateStr(dayDate);
+          const isToday = isSameDay(dayDate, today);
+          const isWeekend = i === 5 || i === 6; // Sábado (5) o Domingo (6)
+          const dayEvents = getEventsForDate(dateStr);
+
+          // Estilo del número grande en vista semanal
+          let weekNumberClass = '';
+          if (isToday) {
+            weekNumberClass = isWeekend
+              ? 'bg-red-600 text-white dark:bg-red-500 dark:text-white font-semibold'
+              : 'bg-neutral-800 text-white dark:bg-neutral-200 dark:text-black font-semibold';
+          } else if (isWeekend) {
+            weekNumberClass = 'text-red-600 dark:text-red-400 font-normal';
+          } else {
+            weekNumberClass = 'text-[#737373] dark:text-[#999999] font-normal';
+          }
+
+          html += `
+            <div data-date="${dateStr}"
+              class="day-cell group flex flex-col min-h-[140px] md:min-h-[480px] p-3 cursor-pointer hover:bg-neutral-50/70 dark:hover:bg-darkHover/40 transition-colors ${dateStr === state.selectedAgendaDateStr ? 'bg-neutral-100/80 dark:bg-darkHover/70' : ''}">
+              
+              <!-- Encabezado del día -->
+              <div class="flex items-center justify-between pb-3 mb-3 border-b border-neutral-100 dark:border-darkBorder">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-xs font-medium uppercase tracking-wider ${
+                    isWeekend
+                      ? 'text-red-600 dark:text-red-400'
+                      : 'text-neutral-500 dark:text-neutral-400'
+                  }">
+                    ${DAYS_SHORT_ES[i]}
+                  </span>
+                  <span class="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-full text-[1.5rem] sm:text-[1.65rem] leading-none tracking-tight ${weekNumberClass}">
+                    ${dayDate.getDate()}
+                  </span>
+                </div>
+                
+              </div>
+
+              <!-- Lista de eventos del día -->
+              <div class="space-y-2 flex-1">
+                ${dayEvents.length === 0 ? `
+                  <div class="h-full flex items-center justify-center text-[11px] text-neutral-300 dark:text-neutral-700 select-none">
+                    Sin eventos
+                  </div>
+                ` : dayEvents.map(ev => `
+                  <div data-event-id="${ev.id}"
+                    class="event-chip ${ev.done ? 'opacity-50 line-through' : ''} p-2.5 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200/70 dark:border-darkBorder hover:border-neutral-400 dark:hover:border-neutral-600 transition shadow-2xs"
+                    style="border-left: 3px solid ${evColor(ev)}">
+                    <div class="text-[10px] font-medium text-neutral-400 dark:text-neutral-500 mb-0.5">
+                      ${ev.allDay ? 'Todo el día' : `${ev.startTime || ''}${ev.endTime ? ' – ' + ev.endTime : ''}`}
+                    </div>
+                    <div class="text-xs font-medium text-neutral-900 dark:text-neutral-100 leading-snug">
+                      ${escapeHtml(ev.title)}
+                    </div>
+                    ${ev.notes ? `
+                      <p class="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1 line-clamp-2">
+                        ${escapeHtml(ev.notes)}
+                      </p>
+                    ` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        html += `</div>`;
+        calendarContainer.innerHTML = html;
+      }
+
+      // --- INTERACCIÓN CON CELDAS Y EVENTOS (Incluyendo Alt + Clic) ---
+      calendarContainer.addEventListener('click', (e) => {
+        const dayCell = e.target.closest('.day-cell');
+        if (!dayCell) return;
+
+        const dateStr = dayCell.dataset.date;
+
+        // Alt + Clic: agregar evento en ese día
+        if (e.altKey) {
+          e.preventDefault();
+          e.stopPropagation();
+          openEventModal(null, dateStr);
+          return;
+        }
+
+        // Si hizo clic normal directamente sobre una tarjeta de evento, editarlo
+        const eventChip = e.target.closest('.event-chip');
+        if (eventChip) {
+          e.stopPropagation();
+          const evId = eventChip.dataset.eventId;
+          const ev = state.events.find(item => item.id === evId);
+          if (ev) openEventModal(ev);
+          return;
+        }
+
+        // Clic normal en el día: abrir la agenda lateral
+        openDayAgendaModal(dateStr);
+      });
+
+      // --- MODAL DE AGENDA DEL DÍA (ALT + CLIC) ---
+      // El panel derecho está siempre visible: solo cambia el día seleccionado
+      function openDayAgendaModal(dateStr) {
+        state.selectedAgendaDateStr = dateStr;
+        render();
+      }
+
+      function closeDayAgendaModal() { /* el panel no se cierra */ }
+
+      function updateDayPanel() {
+        if (!state.selectedAgendaDateStr) state.selectedAgendaDateStr = toDateStr(new Date());
+        dayAgendaTitle.textContent = formatLongDateEs(state.selectedAgendaDateStr);
+        renderDayAgendaList();
+      }
+
+      function renderDayAgendaList() {
+        if (!state.selectedAgendaDateStr) return;
+        const events = getEventsForDate(state.selectedAgendaDateStr);
+
+        if (events.length === 0) {
+          dayAgendaList.innerHTML = `
+            <div class="py-10 text-center">
+              <p class="text-sm text-neutral-400 dark:text-neutral-500">No hay actividades agendadas para este día.</p>
+              <button type="button" id="emptyAgendaAddBtn" class="mt-3 px-3.5 py-1.5 rounded-lg border border-neutral-200 dark:border-darkBorder text-xs font-medium hover:bg-neutral-100 dark:hover:bg-darkHover transition">
+                + Agendar primer evento
+              </button>
+            </div>
+          `;
+          const emptyBtn = document.getElementById('emptyAgendaAddBtn');
+          if (emptyBtn) {
+            emptyBtn.addEventListener('click', () => {
+              const targetDate = state.selectedAgendaDateStr;
+              closeDayAgendaModal();
+              openEventModal(null, targetDate);
+            });
+          }
+          return;
+        }
+
+        dayAgendaList.innerHTML = events.map(ev => `
+          <div data-agenda-card="${ev.id}" class="select-none p-3.5 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200/80 dark:border-darkBorder flex items-start justify-between gap-3 transition-opacity ${ev.done ? 'opacity-50' : ''}">
+            <div class="flex items-start gap-3 min-w-0">
+              <span class="w-3 h-3 rounded-full mt-1 shrink-0" style="background-color: ${evColor(ev)}"></span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-semibold text-neutral-900 dark:text-white ${ev.done ? 'line-through' : ''}">${escapeHtml(ev.title)}</span>
+                  <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-neutral-200/70 dark:bg-darkCard text-neutral-600 dark:text-neutral-400">
+                    ${ev.allDay ? 'Todo el día' : `${ev.startTime || '--:--'}${ev.endTime ? ' - ' + ev.endTime : ''}`}
+                  </span>
+                </div>
+                ${ev.notes ? `<p class="text-xs text-neutral-500 dark:text-neutral-400 mt-1.5 whitespace-pre-line">${escapeHtml(ev.notes)}</p>` : ''}
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-agenda-edit="${ev.id}" title="Editar" class="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-200/60 dark:hover:text-white dark:hover:bg-darkHover transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+              </button>
+              <button type="button" data-agenda-delete="${ev.id}" title="Eliminar" class="p-1.5 rounded-lg text-neutral-500 hover:text-red-600 hover:bg-red-50 dark:hover:text-red-400 dark:hover:bg-red-950/30 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Acciones dentro del modal de agenda del día
+      dayAgendaList.addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-agenda-edit]');
+        if (editBtn) {
+          const ev = state.events.find(item => item.id === editBtn.dataset.agendaEdit);
+          if (ev) {
+            closeDayAgendaModal();
+            openEventModal(ev);
+          }
+          return;
+        }
+
+        const delBtn = e.target.closest('[data-agenda-delete]');
+        if (delBtn) {
+          const id = delBtn.dataset.agendaDelete;
+          state.events = state.events.filter(item => item.id !== id);
+          saveEvents();
+          renderDayAgendaList();
+          render();
+          showToast('Evento eliminado');
+        }
+      });
+
+      dayAgendaAddBtn.addEventListener('click', () => {
+        const targetDate = state.selectedAgendaDateStr;
+        closeDayAgendaModal();
+        openEventModal(null, targetDate);
+      });
+
+
+      // --- MODAL CREAR / EDITAR EVENTO ---
+      function openEventModal(eventObj = null, defaultDateStr = null) {
+        if (eventObj) {
+          eventModalTitle.textContent = 'Editar evento';
+          eventIdInput.value = eventObj.id;
+          eventTitleInput.value = eventObj.title;
+          eventDateInput.value = eventObj.date;
+          eventAllDayInput.checked = !!eventObj.allDay;
+          eventStartInput.value = eventObj.startTime || '09:00';
+          eventEndInput.value = eventObj.endTime || '10:00';
+          setHexColor(eventObj.color || '#2563EB');
+          eventNotesInput.value = eventObj.notes || '';
+          deleteEventBtn.classList.remove('hidden');
+        } else {
+          eventModalTitle.textContent = 'Nuevo evento';
+          eventIdInput.value = '';
+          eventTitleInput.value = '';
+          eventDateInput.value = defaultDateStr || toDateStr(state.currentDate);
+          eventAllDayInput.checked = false;
+          eventStartInput.value = '09:00';
+          eventEndInput.value = '10:00';
+          setHexColor(state.filter ? CATS[state.filter].color : '#2563EB');
+          eventNotesInput.value = '';
+          deleteEventBtn.classList.add('hidden');
+        }
+
+        toggleTimeFields();
+        eventModal.classList.remove('hidden');
+        setTimeout(() => eventTitleInput.focus(), 50);
+      }
+
+      function closeEventModal() {
+        eventModal.classList.add('hidden');
+      }
+
+      function toggleTimeFields() {
+        if (eventAllDayInput.checked) {
+          timeFieldsWrapper.classList.add('opacity-40', 'pointer-events-none');
+        } else {
+          timeFieldsWrapper.classList.remove('opacity-40', 'pointer-events-none');
+        }
+      }
+
+      // Sincronización de color HEX
+      function setHexColor(hex) {
+        const valid = normalizeHex(hex) || '#2563EB';
+        eventColorPicker.value = valid;
+        eventHexInput.value = valid;
+      }
+
+      eventColorPicker.addEventListener('input', (e) => {
+        eventHexInput.value = e.target.value.toUpperCase();
+      });
+
+      eventHexInput.addEventListener('input', (e) => {
+        const valid = normalizeHex(e.target.value);
+        if (valid) {
+          eventColorPicker.value = valid;
+        }
+      });
+
+      eventHexInput.addEventListener('blur', (e) => {
+        const valid = normalizeHex(e.target.value);
+        setHexColor(valid || eventColorPicker.value);
+      });
+
+      document.getElementById('colorSwatches').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-hex]');
+        if (btn) setHexColor(btn.dataset.hex);
+      });
+
+      eventAllDayInput.addEventListener('change', toggleTimeFields);
+
+      // Guardar evento
+      eventForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = eventTitleInput.value.trim();
+        if (!title) return;
+
+        const validHex = normalizeHex(eventHexInput.value) || eventColorPicker.value || '#2563EB';
+        const id = eventIdInput.value;
+
+        const payload = {
+          id: id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
+          title,
+          date: eventDateInput.value,
+          allDay: eventAllDayInput.checked,
+          startTime: eventAllDayInput.checked ? '' : eventStartInput.value,
+          endTime: eventAllDayInput.checked ? '' : eventEndInput.value,
+          color: validHex,
+          notes: eventNotesInput.value.trim(),
+          done: id ? !!(state.events.find(i => i.id === id) || {}).done : false
+        };
+
+        if (id) {
+          const idx = state.events.findIndex(item => item.id === id);
+          if (idx !== -1) state.events[idx] = payload;
+          showToast('Evento actualizado');
+        } else {
+          state.events.push(payload);
+          showToast('Evento guardado');
+        }
+
+        saveEvents();
+        closeEventModal();
+        render();
+      });
+
+      // Eliminar evento desde modal de edición
+      deleteEventBtn.addEventListener('click', () => {
+        const id = eventIdInput.value;
+        if (!id) return;
+        state.events = state.events.filter(item => item.id !== id);
+        saveEvents();
+        closeEventModal();
+        render();
+        showToast('Evento eliminado');
+      });
+
+      closeEventModalBtn.addEventListener('click', closeEventModal);
+      cancelEventBtn.addEventListener('click', closeEventModal);
+
+      // --- EXPORTAR E IMPORTAR DATOS ---
+      dataMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        dataDropdown.classList.toggle('hidden');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!document.getElementById('dataMenuWrapper').contains(e.target)) {
+          dataDropdown.classList.add('hidden');
+        }
+      });
+
+      function triggerDownload(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      exportJsonBtn.addEventListener('click', () => {
+        const exportData = {
+          app: 'Calendario Minimalista',
+          exportedAt: new Date().toISOString(),
+          events: state.events,
+          tasks,
+          goals,
+          lists
+        };
+        const filename = `calendario-respaldo-${toDateStr(new Date())}.json`;
+        triggerDownload(JSON.stringify(exportData, null, 2), filename, 'application/json');
+        dataDropdown.classList.add('hidden');
+        showToast('Respaldo JSON descargado');
+      });
+
+      exportCsvBtn.addEventListener('click', () => {
+        const headers = ['ID', 'Fecha', 'Todo el dia', 'Hecho', 'Hora Inicio', 'Hora Fin', 'Titulo', 'Color HEX', 'Notas'];
+        const rows = state.events.map(ev => [
+          ev.id,
+          ev.date,
+          ev.allDay ? 'Sí' : 'No',
+          ev.done ? 'Sí' : 'No',
+          ev.startTime || '',
+          ev.endTime || '',
+          `"${(ev.title || '').replace(/"/g, '""')}"`,
+          ev.color || '',
+          `"${(ev.notes || '').replace(/"/g, '""')}"`
+        ].join(','));
+
+        const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+        const filename = `calendario-eventos-${toDateStr(new Date())}.csv`;
+        triggerDownload(csvContent, filename, 'text/csv;charset=utf-8;');
+        dataDropdown.classList.add('hidden');
+        showToast('Archivo CSV descargado');
+      });
+
+      importJsonInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const parsed = JSON.parse(event.target.result);
+            const importedEvents = Array.isArray(parsed) ? parsed : parsed.events;
+
+            if (!Array.isArray(importedEvents)) {
+              throw new Error('Formato inválido');
+            }
+
+            // Validar y fusionar evitando duplicados por ID
+            const existingMap = new Map(state.events.map(ev => [ev.id, ev]));
+            let addedCount = 0;
+
+            importedEvents.forEach(item => {
+              if (item && item.title && item.date) {
+                const id = item.id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
+                existingMap.set(id, {
+                  id,
+                  title: String(item.title),
+                  date: String(item.date),
+                  allDay: Boolean(item.allDay),
+                  done: Boolean(item.done),
+                  startTime: item.startTime || '',
+                  endTime: item.endTime || '',
+                  color: normalizeHex(item.color || '') || '#2563EB',
+                  notes: item.notes ? String(item.notes) : ''
+                });
+                addedCount++;
+              }
+            });
+
+            state.events = Array.from(existingMap.values());
+            if (parsed && !Array.isArray(parsed)) {
+              if (Array.isArray(parsed.tasks)) {
+                const tm = new Map(tasks.map(t => [t.id, t]));
+                parsed.tasks.forEach(t => { if (t && t.id && t.title) tm.set(t.id, t); });
+                tasks = Array.from(tm.values());
+                saveTasks();
+              }
+              if (Array.isArray(parsed.lists) && parsed.lists.length >= 2) {
+                lists = parsed.lists;
+                saveLists();
+              }
+              if (parsed.goals && typeof parsed.goals === 'object') {
+                goals = Object.assign({}, goals, parsed.goals);
+                saveGoals();
+              }
+            }
+            saveEvents();
+            render();
+            showToast(`${addedCount} eventos importados`);
+          } catch (err) {
+            showToast('Archivo JSON inválido');
+          } finally {
+            importJsonInput.value = '';
+            dataDropdown.classList.add('hidden');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // --- NAVEGACIÓN Y CONTROLES GENERALES ---
+      prevBtn.addEventListener('click', () => {
+        if (state.view === 'year') {
+          state.currentDate.setFullYear(state.currentDate.getFullYear() - 1);
+        } else if (state.view === 'month') {
+          state.currentDate.setMonth(state.currentDate.getMonth() - 1);
+        } else {
+          state.currentDate.setDate(state.currentDate.getDate() - 7);
+        }
+        render();
+      });
+
+      nextBtn.addEventListener('click', () => {
+        if (state.view === 'year') {
+          state.currentDate.setFullYear(state.currentDate.getFullYear() + 1);
+        } else if (state.view === 'month') {
+          state.currentDate.setMonth(state.currentDate.getMonth() + 1);
+        } else {
+          state.currentDate.setDate(state.currentDate.getDate() + 7);
+        }
+        render();
+      });
+
+      todayBtn.addEventListener('click', () => {
+        state.currentDate = new Date();
+        state.selectedAgendaDateStr = toDateStr(new Date());
+        render();
+      });
+
+      document.querySelectorAll('[data-view]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.view = btn.dataset.view;
+          localStorage.setItem(STORAGE_VIEW_KEY, state.view);
+          render();
+        });
+      });
+
+      newEventBtn.addEventListener('click', () => {
+        if (state.view === 'tasks') openTaskModal(null);
+        else openEventModal(null, state.selectedAgendaDateStr || toDateStr(new Date()));
+      });
+      themeToggleBtn.addEventListener('click', toggleTheme);
+
+      // Cerrar modales con Escape o clic fuera
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeEventModal();
+          closeDayAgendaModal();
+          dataDropdown.classList.add('hidden');
+        }
+      });
+
+      eventModal.addEventListener('click', (e) => {
+        if (e.target === eventModal) closeEventModal();
+      });
+
+
+      // =========================================================
+      // TAREAS (kanban) Y METAS MENSUALES
+      // =========================================================
+      const STORAGE_TASKS_KEY = 'minimal_calendar_tasks_v1';
+      const STORAGE_GOALS_KEY = 'minimal_calendar_goals_v1';
+      const STORAGE_LISTS_KEY = 'minimal_calendar_lists_v1';
+      const DEFAULT_LISTS = [
+        { key: 'todo', label: 'Por hacer' },
+        { key: 'doing', label: 'En curso' },
+        { key: 'done', label: 'Hecho' }
+      ];
+      let lists = DEFAULT_LISTS.map(l => ({ ...l })); // 'done' es la lista de tareas completadas
+      let tasks = [];
+      let goals = {}; // { 'YYYY-MM': [{ id, text, done }] }
+
+      function newId() { return crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()); }
+      function evColor(ev) { return ev.done ? '#9CA3AF' : (ev.color || '#2563EB'); }
+
+      function loadTasksAndGoals() {
+        try { tasks = JSON.parse(localStorage.getItem(STORAGE_TASKS_KEY)) || []; } catch (e) { tasks = []; }
+        try { goals = JSON.parse(localStorage.getItem(STORAGE_GOALS_KEY)) || {}; } catch (e) { goals = {}; }
+        try {
+          const l = JSON.parse(localStorage.getItem(STORAGE_LISTS_KEY));
+          if (Array.isArray(l) && l.length >= 2) lists = l;
+        } catch (e) { /* se usan las listas por defecto */ }
+      }
+      function saveTasks() { try { localStorage.setItem(STORAGE_TASKS_KEY, JSON.stringify(tasks)); } catch (e) { showToast('Error al guardar'); } }
+      function saveLists() { try { localStorage.setItem(STORAGE_LISTS_KEY, JSON.stringify(lists)); } catch (e) { showToast('Error al guardar'); } }
+      function escapeAttr(s) { return escapeHtml(String(s)).replace(/"/g, '&quot;'); }
+      function saveGoals() { try { localStorage.setItem(STORAGE_GOALS_KEY, JSON.stringify(goals)); } catch (e) { showToast('Error al guardar'); } }
+
+      function visibleTasks() { return state.filter ? tasks.filter(t => t.cat === state.filter) : tasks; }
+
+      function yearGoalStats(year) {
+        let total = 0, done = 0;
+        Object.keys(goals).forEach(k => {
+          if (k.startsWith(year + '-')) goals[k].forEach(g => { total++; if (g.done) done++; });
+        });
+        return { total, done };
+      }
+
+      // --- Vista Tareas (kanban) ---
+      function taskCardHtml(t) {
+        const todayStr = toDateStr(new Date());
+        const done = t.status === 'done';
+        const cat = CATS[t.cat];
+        const overdue = t.due && !done && t.due < todayStr;
+        const due = t.due ? parseDateStr(t.due) : null;
+        return `
+          <div draggable="true" data-task-id="${t.id}"
+            class="task-card p-3 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200/80 dark:border-darkBorder hover:border-neutral-400 dark:hover:border-neutral-600 cursor-grab transition ${done ? 'opacity-60' : ''}">
+            <div class="flex items-start gap-2.5">
+              <button type="button" data-task-toggle="${t.id}" title="${done ? 'Marcar como pendiente' : 'Marcar como hecha'}"
+                class="mt-0.5 w-4 h-4 rounded-full border ${done ? 'bg-neutral-900 border-neutral-900 dark:bg-white dark:border-white' : 'border-neutral-300 dark:border-neutral-600 hover:border-neutral-900 dark:hover:border-white'} shrink-0 flex items-center justify-center transition">
+                ${done ? '<svg class="w-2.5 h-2.5 text-white dark:text-black" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+              </button>
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-medium leading-snug ${done ? 'line-through text-neutral-400 dark:text-neutral-500' : 'text-neutral-900 dark:text-neutral-100'}">${escapeHtml(t.title)}</p>
+                ${(cat || due) ? `
+                  <div class="mt-1.5 flex items-center gap-2 text-[10px] text-neutral-500 dark:text-neutral-400">
+                    ${cat ? `<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:${done ? '#9CA3AF' : cat.color}"></span>${cat.label}</span>` : ''}
+                    ${due ? `<span class="${overdue ? 'text-red-600 dark:text-red-400 font-medium' : ''}">${due.getDate()} ${MONTHS_ES[due.getMonth()].slice(0, 3)}</span>` : ''}
+                  </div>` : ''}
+                ${t.notes ? `<p class="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1 line-clamp-2">${escapeHtml(t.notes)}</p>` : ''}
+              </div>
+            </div>
+          </div>`;
+      }
+
+      function renderTasksView() {
+        const firstKey = lists[0].key;
+        let orphan = false;
+        tasks.forEach(t => { if (!lists.some(l => l.key === t.status)) { t.status = firstKey; orphan = true; } });
+        if (orphan) saveTasks();
+
+        const visible = visibleTasks();
+        const canDelete = lists.length > 2;
+        calendarContainer.innerHTML = `
+          <div class="flex flex-1 min-h-[520px] overflow-x-auto divide-x divide-neutral-100 dark:divide-darkBorder">
+            ${lists.map(col => {
+              const items = visible.filter(t => t.status === col.key);
+              return `
+              <div data-task-col="${col.key}" class="group flex flex-col gap-2.5 p-3 flex-1 min-w-[260px] transition-colors">
+                <div class="flex items-center gap-2 px-1 pt-1">
+                  <input type="text" data-list-name="${col.key}" value="${escapeAttr(col.label)}" maxlength="40"
+                    class="flex-1 min-w-0 bg-transparent text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 focus:text-neutral-900 dark:focus:text-white rounded-md px-1.5 py-0.5 border border-transparent hover:border-neutral-200 dark:hover:border-darkBorder focus:border-neutral-400 dark:focus:border-neutral-500 focus:outline-none transition" />
+                  <span class="text-[11px] text-neutral-400 dark:text-neutral-500">${items.length}</span>
+                  ${canDelete && col.key !== 'done' ? `<button type="button" data-list-del="${col.key}" title="Eliminar lista" class="opacity-0 group-hover:opacity-100 text-neutral-400 hover:text-red-600 dark:hover:text-red-400 transition leading-none">×</button>` : ''}
+                </div>
+                <input type="text" data-task-add="${col.key}" placeholder="+ Nueva tarea"
+                  class="w-full px-3 py-2 rounded-xl text-xs bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition" />
+                <div class="flex flex-col gap-2 flex-1">${items.map(taskCardHtml).join('')}</div>
+              </div>`;
+            }).join('')}
+            <div class="flex flex-col p-3 w-60 shrink-0">
+              <input type="text" data-list-add placeholder="+ Nueva lista" maxlength="40"
+                class="w-full px-3 py-2 rounded-xl text-xs bg-neutral-50 dark:bg-darkBg border border-dashed border-neutral-300 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition" />
+            </div>
+          </div>`;
+      }
+
+      // --- Vista Año: solo meses, con metas ---
+      function renderYearView() {
+        const year = state.currentDate.getFullYear();
+        const now = new Date();
+        let html = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 p-3 flex-1">`;
+        for (let m = 0; m < 12; m++) {
+          const key = `${year}-${String(m + 1).padStart(2, '0')}`;
+          const list = goals[key] || [];
+          const doneCount = list.filter(g => g.done).length;
+          const isCurrent = now.getFullYear() === year && now.getMonth() === m;
+          html += `
+            <div class="rounded-xl border ${isCurrent ? 'border-neutral-900 dark:border-neutral-300' : 'border-neutral-200/80 dark:border-darkBorder'} bg-neutral-50/60 dark:bg-darkBg p-4 flex flex-col gap-3 min-h-[200px]">
+              <div class="flex items-center justify-between">
+                <button type="button" data-year-month="${m}" class="text-sm font-semibold capitalize hover:underline">${MONTHS_ES[m]}</button>
+                ${list.length ? `<span class="text-[11px] text-neutral-400 dark:text-neutral-500">${doneCount}/${list.length}</span>` : ''}
+              </div>
+              <ul class="space-y-1.5 flex-1">
+                ${list.map(g => `
+                  <li class="group flex items-start gap-2 text-xs">
+                    <button type="button" data-goal-toggle="${g.id}" data-goal-month="${key}"
+                      class="mt-0.5 w-3.5 h-3.5 rounded-full border ${g.done ? 'bg-neutral-900 border-neutral-900 dark:bg-white dark:border-white' : 'border-neutral-300 dark:border-neutral-600 hover:border-neutral-900 dark:hover:border-white'} shrink-0 transition"></button>
+                    <span class="flex-1 leading-snug ${g.done ? 'line-through text-neutral-400 dark:text-neutral-500' : ''}">${escapeHtml(g.text)}</span>
+                    <button type="button" data-goal-del="${g.id}" data-goal-month="${key}" title="Eliminar"
+                      class="opacity-0 group-hover:opacity-100 text-neutral-400 hover:text-red-600 dark:hover:text-red-400 transition leading-none">×</button>
+                  </li>`).join('')}
+              </ul>
+              <input type="text" data-goal-add="${key}" placeholder="+ Nueva meta"
+                class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition" />
+            </div>`;
+        }
+        html += `</div>`;
+        calendarContainer.innerHTML = html;
+      }
+
+      // --- Interacciones de Tareas y Año ---
+      calendarContainer.addEventListener('click', (e) => {
+        const toggle = e.target.closest('[data-task-toggle]');
+        if (toggle) {
+          const t = tasks.find(x => x.id === toggle.dataset.taskToggle);
+          if (t) {
+            t.status = t.status === 'done' ? (lists.find(l => l.key !== 'done') || lists[0]).key : 'done';
+            saveTasks(); render();
+          }
+          return;
+        }
+        const card = e.target.closest('[data-task-id]');
+        if (card) {
+          const t = tasks.find(x => x.id === card.dataset.taskId);
+          if (t) openTaskModal(t);
+          return;
+        }
+        const listDel = e.target.closest('[data-list-del]');
+        if (listDel) {
+          const key = listDel.dataset.listDel;
+          if (lists.length <= 2 || key === 'done') return;
+          lists = lists.filter(l => l.key !== key);
+          const first = lists[0].key;
+          tasks.forEach(t => { if (t.status === key) t.status = first; });
+          saveLists(); saveTasks(); render();
+          showToast('Lista eliminada');
+          return;
+        }
+        const monthBtn = e.target.closest('[data-year-month]');
+        if (monthBtn) {
+          const d = new Date(state.currentDate.getFullYear(), Number(monthBtn.dataset.yearMonth), 1);
+          state.currentDate = d;
+          state.selectedAgendaDateStr = toDateStr(d);
+          state.view = 'month';
+          localStorage.setItem(STORAGE_VIEW_KEY, 'month');
+          render();
+          return;
+        }
+        const gToggle = e.target.closest('[data-goal-toggle]');
+        if (gToggle) {
+          const g = (goals[gToggle.dataset.goalMonth] || []).find(x => x.id === gToggle.dataset.goalToggle);
+          if (g) { g.done = !g.done; saveGoals(); render(); }
+          return;
+        }
+        const gDel = e.target.closest('[data-goal-del]');
+        if (gDel) {
+          const k = gDel.dataset.goalMonth;
+          goals[k] = (goals[k] || []).filter(x => x.id !== gDel.dataset.goalDel);
+          if (!goals[k].length) delete goals[k];
+          saveGoals(); render();
+        }
+      });
+
+      calendarContainer.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        if (e.target.closest('[data-list-name]')) { e.target.blur(); return; }
+        const li = e.target.closest('[data-list-add]');
+        if (li) {
+          const label = li.value.trim();
+          if (!label) return;
+          const item = { key: 'l' + Date.now().toString(36), label };
+          const di = lists.findIndex(l => l.key === 'done');
+          if (di !== -1) lists.splice(di, 0, item); else lists.push(item);
+          saveLists(); render();
+          const again = calendarContainer.querySelector('[data-list-add]');
+          if (again) again.focus();
+          return;
+        }
+        const ti = e.target.closest('[data-task-add]');
+        if (ti) {
+          const title = ti.value.trim();
+          if (!title) return;
+          const status = ti.dataset.taskAdd;
+          tasks.push({ id: newId(), title, status, cat: state.filter || '', due: '', notes: '' });
+          saveTasks(); render();
+          const again = calendarContainer.querySelector(`[data-task-add="${status}"]`);
+          if (again) again.focus();
+          return;
+        }
+        const gi = e.target.closest('[data-goal-add]');
+        if (gi) {
+          const text = gi.value.trim();
+          if (!text) return;
+          const key = gi.dataset.goalAdd;
+          (goals[key] = goals[key] || []).push({ id: newId(), text, done: false });
+          saveGoals(); render();
+          const again = calendarContainer.querySelector(`[data-goal-add="${key}"]`);
+          if (again) again.focus();
+        }
+      });
+
+      // Renombrar listas (se guarda al salir del campo)
+      calendarContainer.addEventListener('change', (e) => {
+        const inp = e.target.closest('[data-list-name]');
+        if (!inp) return;
+        const l = lists.find(x => x.key === inp.dataset.listName);
+        const v = inp.value.trim();
+        if (!l) return;
+        if (v) { l.label = v; saveLists(); } else { inp.value = l.label; }
+      });
+
+      // Arrastrar tarjetas entre columnas
+      calendarContainer.addEventListener('dragstart', (e) => {
+        const card = e.target.closest('[data-task-id]');
+        if (!card) return;
+        e.dataTransfer.setData('text/plain', card.dataset.taskId);
+        e.dataTransfer.effectAllowed = 'move';
+        setTimeout(() => card.classList.add('opacity-40'), 0);
+      });
+      calendarContainer.addEventListener('dragend', () => {
+        calendarContainer.querySelectorAll('.opacity-40').forEach(el => el.classList.remove('opacity-40'));
+        calendarContainer.querySelectorAll('[data-task-col]').forEach(c => c.classList.remove('bg-neutral-50', 'dark:bg-darkHover/40'));
+      });
+      calendarContainer.addEventListener('dragover', (e) => {
+        const col = e.target.closest('[data-task-col]');
+        if (!col) return;
+        e.preventDefault();
+        calendarContainer.querySelectorAll('[data-task-col]').forEach(c => c.classList.toggle('bg-neutral-50', c === col));
+        calendarContainer.querySelectorAll('[data-task-col]').forEach(c => c.classList.toggle('dark:bg-darkHover/40', c === col));
+      });
+      calendarContainer.addEventListener('drop', (e) => {
+        const col = e.target.closest('[data-task-col]');
+        if (!col) return;
+        e.preventDefault();
+        const t = tasks.find(x => x.id === e.dataTransfer.getData('text/plain'));
+        if (t && t.status !== col.dataset.taskCol) {
+          t.status = col.dataset.taskCol;
+          tasks = tasks.filter(x => x.id !== t.id).concat(t);
+          saveTasks();
+        }
+        render();
+      });
+
+      // --- Modal de tarea ---
+      const taskModal = document.getElementById('taskModal');
+      const taskModalTitle = document.getElementById('taskModalTitle');
+      const taskForm = document.getElementById('taskForm');
+      const taskIdInput = document.getElementById('taskIdInput');
+      const taskTitleInput = document.getElementById('taskTitleInput');
+      const taskStatusInput = document.getElementById('taskStatusInput');
+      const taskCatInput = document.getElementById('taskCatInput');
+      const taskDueInput = document.getElementById('taskDueInput');
+      const taskNotesInput = document.getElementById('taskNotesInput');
+      const deleteTaskBtn = document.getElementById('deleteTaskBtn');
+
+      taskCatInput.innerHTML = '<option value="">Sin categoría</option>' +
+        Object.keys(CATS).map(k => `<option value="${k}">${CATS[k].label}</option>`).join('');
+
+      function openTaskModal(t = null) {
+        taskModalTitle.textContent = t ? 'Editar tarea' : 'Nueva tarea';
+        taskIdInput.value = t ? t.id : '';
+        taskTitleInput.value = t ? t.title : '';
+        taskStatusInput.innerHTML = lists.map(c => `<option value="${c.key}">${escapeHtml(c.label)}</option>`).join('');
+        taskStatusInput.value = t ? t.status : lists[0].key;
+        taskCatInput.value = t ? (t.cat || '') : (state.filter || '');
+        taskDueInput.value = t ? (t.due || '') : '';
+        taskNotesInput.value = t ? (t.notes || '') : '';
+        deleteTaskBtn.classList.toggle('hidden', !t);
+        taskModal.classList.remove('hidden');
+        setTimeout(() => taskTitleInput.focus(), 50);
+      }
+      function closeTaskModal() { taskModal.classList.add('hidden'); }
+
+      taskForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = taskTitleInput.value.trim();
+        if (!title) return;
+        const id = taskIdInput.value;
+        const payload = {
+          id: id || newId(), title,
+          status: taskStatusInput.value, cat: taskCatInput.value,
+          due: taskDueInput.value, notes: taskNotesInput.value.trim()
+        };
+        const idx = tasks.findIndex(x => x.id === id);
+        if (idx !== -1) tasks[idx] = payload; else tasks.push(payload);
+        saveTasks(); closeTaskModal(); render();
+        showToast(id ? 'Tarea actualizada' : 'Tarea guardada');
+      });
+      deleteTaskBtn.addEventListener('click', () => {
+        const id = taskIdInput.value;
+        if (!id) return;
+        tasks = tasks.filter(x => x.id !== id);
+        saveTasks(); closeTaskModal(); render();
+        showToast('Tarea eliminada');
+      });
+      document.getElementById('closeTaskModalBtn').addEventListener('click', closeTaskModal);
+      document.getElementById('cancelTaskBtn').addEventListener('click', closeTaskModal);
+      taskModal.addEventListener('click', (e) => { if (e.target === taskModal) closeTaskModal(); });
+
+      // --- Doble clic en un evento del panel: marcar como hecho ---
+      dayAgendaList.addEventListener('dblclick', (e) => {
+        if (e.target.closest('button')) return;
+        const card = e.target.closest('[data-agenda-card]');
+        if (!card) return;
+        const ev = state.events.find(x => x.id === card.dataset.agendaCard);
+        if (!ev) return;
+        ev.done = !ev.done;
+        saveEvents();
+        render();
+      });
+
+      // --- Teclado: 1 semana · 2 mes · 3 año · 4 tareas · flechas entre días ---
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { closeTaskModal(); return; }
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        const ae = document.activeElement;
+        const typing = ae && (['INPUT', 'TEXTAREA', 'SELECT'].includes(ae.tagName) || ae.isContentEditable);
+        const modalOpen = !eventModal.classList.contains('hidden') || !taskModal.classList.contains('hidden');
+        if (typing || modalOpen) return;
+
+        const viewKeys = { '1': 'week', '2': 'month', '3': 'year', '4': 'tasks' };
+        if (viewKeys[e.key]) {
+          e.preventDefault();
+          if (state.selectedAgendaDateStr) state.currentDate = parseDateStr(state.selectedAgendaDateStr);
+          state.view = viewKeys[e.key];
+          localStorage.setItem(STORAGE_VIEW_KEY, state.view);
+          render();
+          return;
+        }
+
+        const deltas = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+        if (!(e.key in deltas)) return;
+        if (state.view !== 'month' && state.view !== 'week') return;
+        e.preventDefault();
+        const base = parseDateStr(state.selectedAgendaDateStr || toDateStr(new Date()));
+        base.setDate(base.getDate() + deltas[e.key]);
+        state.selectedAgendaDateStr = toDateStr(base);
+        state.currentDate = new Date(base);
+        render();
+      });
+
+      // --- INICIALIZACIÓN ---
+      initTheme();
+      loadEvents();
+      loadTasksAndGoals();
+      render();
+    })();
+  </script>
+</body>
+</html>
