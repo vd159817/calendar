@@ -87,6 +87,17 @@
       [data-task-add], [data-goal-add], [data-list-add] { font-size: 16px !important; }
     }
 
+    /* Fechas límite */
+    .event-chip.is-deadline, .brief-ev.is-deadline { background:#7f1d1d !important; border-color:#7f1d1d !important; color:#fff !important; }
+    .is-deadline span, .is-deadline div, .is-deadline p { color:#fff !important; }
+    .day-cell.has-deadline { background:rgba(153,27,27,0.13); }
+    /* Semana en horizontal */
+    #rotView { position:fixed; z-index:40; top:0; left:0; width:100vw; height:100dvh; }
+    @media (orientation: portrait) {
+      #rotView { width:100dvh; height:100vw; left:100vw; transform-origin:top left; transform:rotate(90deg); }
+    }
+    .task-card { touch-action: manipulation; user-select: none; }
+
     /* Input color nativo limpio */
     input[type="color"] {
       -webkit-appearance: none;
@@ -123,7 +134,7 @@
         </div>
 
       <!-- Título del mes/año -->
-      <h1 id="currentRangeLabel" class="order-1 sm:order-2 flex-1 sm:flex-none min-w-0 text-base sm:text-lg font-medium tracking-tight capitalize truncate">
+      <h1 id="currentRangeLabel" class="order-1 sm:order-2 flex-1 sm:flex-none min-w-0 text-base sm:text-lg font-medium tracking-tight first-letter:uppercase truncate">
           <!-- Se llena dinámicamente -->
         </h1>
 
@@ -132,18 +143,11 @@
 
       <!-- Vistas -->
       <div class="order-5 sm:order-3 ml-auto inline-flex p-0.5 rounded-lg bg-neutral-100 dark:bg-darkCard border border-neutral-200/60 dark:border-darkBorder">
-          <button data-view="month" title="Mes (2)" class="px-2.5 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">
-            Mes
-          </button>
-          <button data-view="week" title="Semana (1)" class="px-2.5 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">
-            Semana
-          </button>
-          <button data-view="year" title="Año (3)" class="px-2.5 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">
-            Año
-          </button>
-          <button data-view="tasks" title="Tareas (4)" class="px-2.5 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">
-            Tareas
-          </button>
+          <button data-view="day" title="Día (1)" class="px-2 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">Día</button>
+          <button data-view="week" title="Semana (2) · toca otra vez para cambiar" class="px-2 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">Semana</button>
+          <button data-view="month" title="Mes (3)" class="px-2 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">Mes</button>
+          <button data-view="year" title="Año (4) · toca otra vez para cambiar" class="px-2 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">Año</button>
+          <button data-view="tasks" title="Tareas (5)" class="px-2 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">Tareas</button>
         </div>
 
       <!-- Acciones: datos, nuevo, sincronizar, tema -->
@@ -157,6 +161,8 @@
 
           <!-- Dropdown discreto -->
           <div id="dataDropdown" class="hidden absolute right-0 mt-2 w-48 rounded-xl bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder shadow-lg py-1.5 z-40 text-xs">
+            <button id="fullscreenBtn" class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 transition"><span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span>Pantalla completa</button>
+            <button id="notifyBtn" class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 transition"><span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span>Activar avisos</button>
             <button id="exportJsonBtn" class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 transition">
               <span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span>
               Exportar respaldo (JSON)
@@ -342,10 +348,10 @@
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Estado</label>
+            <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Lista</label>
             <select id="taskStatusInput" class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition"></select>
           </div>
-          <div>
+          <div class="hidden">
             <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Categoría</label>
             <select id="taskCatInput" class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition"></select>
           </div>
@@ -435,6 +441,11 @@
     </div>
   </div>
 
+  <div id="rotView" class="hidden bg-white dark:bg-darkBg flex flex-col"></div>
+  <div id="undoBar" class="hidden fixed left-1/2 -translate-x-1/2 z-50 items-center gap-4 px-4 py-2.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-black text-xs font-medium shadow-lg whitespace-nowrap" style="bottom:max(1.25rem, env(safe-area-inset-bottom))">
+    <span>Tarea borrada</span><button type="button" id="undoBtn" class="underline font-semibold">Deshacer</button>
+  </div>
+
   <!-- Notificación Toast discreta -->
   <div id="toast" style="bottom:max(1.25rem, env(safe-area-inset-bottom))" class="fixed right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
     <div id="toastMessage" class="px-4 py-2.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-black text-xs font-medium shadow-lg">
@@ -491,7 +502,9 @@
 
       let state = {
         currentDate: new Date(),
-        view: (['month', 'week', 'year', 'tasks'].includes(localStorage.getItem(STORAGE_VIEW_KEY)) ? localStorage.getItem(STORAGE_VIEW_KEY) : 'month'),
+        weekMode: Number(localStorage.getItem('cal_week_mode')) || 0,
+        yearMode: Number(localStorage.getItem('cal_year_mode')) || 0,
+        view: (['day', 'month', 'week', 'year', 'tasks'].includes(localStorage.getItem(STORAGE_VIEW_KEY)) ? localStorage.getItem(STORAGE_VIEW_KEY) : 'month'),
         events: [],
         selectedAgendaDateStr: null,
         filter: null // clave de categoría o null
@@ -638,7 +651,7 @@
       function updateEventCounter() {
         if (state.view === 'tasks') {
           const c = visibleTasks().length;
-          eventCounterLabel.textContent = state.filter ? `${c} de ${tasks.length} tareas` : `${c} ${c === 1 ? 'tarea' : 'tareas'}`;
+          eventCounterLabel.textContent = `${c} ${c === 1 ? 'tarea' : 'tareas'}`;
           return;
         }
         if (state.view === 'year') {
@@ -843,10 +856,15 @@
         if (btn) setFilter(btn.dataset.filter);
       });
 
+      function isDeadline(ev) { return /fecha l[ií]mite|\btermina/i.test(ev.title || ''); }
+      const hasDeadline = (list) => list.some(ev => isDeadline(ev) && !ev.done);
+      const deadlineClass = (ev) => isDeadline(ev) && !ev.done ? 'is-deadline' : '';
+
       function getEventsForDate(dateStr) {
         return visibleEvents()
           .filter(ev => ev.date === dateStr)
           .sort((a, b) => {
+            if (isDeadline(a) !== isDeadline(b)) return isDeadline(a) ? -1 : 1;
             if (a.allDay && !b.allDay) return -1;
             if (!a.allDay && b.allDay) return 1;
             if (a.allDay && b.allDay) return a.title.localeCompare(b.title);
@@ -861,15 +879,26 @@
         updateEventCounter();
         updateFilterUI();
 
-        const isCal = state.view === 'month' || state.view === 'week';
-        document.getElementById('dayPanel').classList.toggle('hidden', !isCal);
-        document.getElementById('navGroup').classList.toggle('hidden', state.view === 'tasks');
-        if (isCal) updateDayPanel();
+        const view = state.view;
+        const isDay = view === 'day';
+        if (isDay) state.selectedAgendaDateStr = toDateStr(state.currentDate);
+        const panel = document.getElementById('dayPanel');
+        panel.classList.toggle('hidden', !(view === 'month' || isDay));
+        ['lg:w-80', 'xl:w-96', 'lg:sticky', 'lg:top-20', 'lg:self-start', 'max-h-[calc(100vh-6rem)]'].forEach(c => panel.classList.toggle(c, !isDay));
+        calendarContainer.classList.toggle('hidden', isDay);
+        document.getElementById('navGroup').classList.toggle('hidden', view === 'tasks');
+        document.getElementById('filterBar').classList.toggle('hidden', view === 'tasks');
+        const rot = document.getElementById('rotView');
+        const rotated = view === 'week' && state.weekMode === 2;
+        rot.classList.toggle('hidden', !rotated);
+        if (!rotated) rot.innerHTML = '';
+        if (view === 'month' || isDay) updateDayPanel();
 
-        if (state.view === 'month') renderMonthView();
-        else if (state.view === 'week') renderWeekView();
-        else if (state.view === 'year') renderYearView();
-        else renderTasksView();
+        if (view === 'month') renderMonthView();
+        else if (view === 'week') renderWeekView();
+        else if (view === 'year') (state.yearMode === 1 ? renderPlainYear : renderYearView)();
+        else if (view === 'tasks') renderTasksView();
+        else calendarContainer.innerHTML = '';
       }
 
       function updateViewButtons() {
@@ -886,6 +915,7 @@
         const d = state.currentDate;
         if (state.view === 'year') { currentRangeLabel.textContent = String(d.getFullYear()); return; }
         if (state.view === 'tasks') { currentRangeLabel.textContent = 'Tareas'; return; }
+        if (state.view === 'day') { currentRangeLabel.textContent = `${d.getDate()} de ${MONTHS_ES[d.getMonth()]} ${d.getFullYear()}`; return; }
         if (state.view === 'month') {
           currentRangeLabel.textContent = `${MONTHS_ES[d.getMonth()]} ${d.getFullYear()}`;
         } else {
@@ -954,7 +984,7 @@
 
           html += `
             <div data-date="${dateStr}"
-              class="day-cell group min-h-[58px] sm:min-h-[124px] p-1 sm:p-2.5 flex flex-col cursor-pointer transition-colors hover:bg-neutral-50/90 dark:hover:bg-darkHover/60 ${!isCurrentMonth ? 'opacity-40' : ''} ${dateStr === state.selectedAgendaDateStr ? 'bg-neutral-100/80 dark:bg-darkHover/70' : ''}">
+              class="day-cell ${hasDeadline(dayEvents) ? 'has-deadline' : ''} group min-h-[58px] sm:min-h-[124px] p-1 sm:p-2.5 flex flex-col cursor-pointer transition-colors hover:bg-neutral-50/90 dark:hover:bg-darkHover/60 ${!isCurrentMonth ? 'opacity-40' : ''} ${dateStr === state.selectedAgendaDateStr ? 'bg-neutral-100/80 dark:bg-darkHover/70' : ''}">
               
               <div class="flex items-start justify-center sm:justify-between mb-0.5 sm:mb-1.5">
                 <span class="w-7 h-7 sm:w-9 sm:h-9 flex items-center justify-center rounded-full text-[1rem] sm:text-[1.4rem] leading-none tracking-tight ${numberColorClass}">
@@ -966,7 +996,7 @@
               <div class="hidden sm:block space-y-1 overflow-y-auto max-h-[76px] pr-0.5">
                 ${dayEvents.slice(0, 3).map(ev => `
                   <div data-event-id="${ev.id}"
-                    class="event-chip ${ev.done ? 'opacity-50 line-through' : ''} px-1.5 py-0.5 rounded-md text-[11px] leading-tight truncate flex items-center gap-1.5 bg-neutral-100/90 dark:bg-darkBg border border-neutral-200/50 dark:border-darkBorder hover:border-neutral-400 dark:hover:border-neutral-600 transition"
+                    class="event-chip ${deadlineClass(ev)} ${ev.done ? 'opacity-50 line-through' : ''} px-1.5 py-0.5 rounded-md text-[11px] leading-tight truncate flex items-center gap-1.5 bg-neutral-100/90 dark:bg-darkBg border border-neutral-200/50 dark:border-darkBorder hover:border-neutral-400 dark:hover:border-neutral-600 transition"
                     title="${escapeHtml(ev.title)}">
                     <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${evColor(ev)}"></span>
                     <span class="truncate font-medium text-neutral-800 dark:text-neutral-200">
@@ -993,6 +1023,91 @@
 
       // --- VISTA SEMANAL ---
       function renderWeekView() {
+        if (state.weekMode === 0) return renderBriefWeek();
+        if (state.weekMode === 2) return renderRotatedWeek();
+        renderDetailedWeek();
+      }
+
+      function briefEventHtml(ev) {
+        return `<div data-event-id="${ev.id}" class="event-chip brief-ev ${deadlineClass(ev)} ${ev.done ? 'opacity-50 line-through' : ''} flex items-center gap-1.5 px-1.5 py-0.5 rounded-md text-xs min-w-0">
+          <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${evColor(ev)}"></span><span class="truncate">${escapeHtml(ev.title)}</span></div>`;
+      }
+      function weekDays() {
+        const monday = getMondayOfWeek(state.currentDate);
+        return [0, 1, 2, 3, 4, 5, 6].map(i => { const d = new Date(monday); d.setDate(monday.getDate() + i); return d; });
+      }
+      function dayHeadHtml(d, i) {
+        const today = isSameDay(d, new Date());
+        return `<span class="text-[11px] uppercase font-medium ${i > 4 ? 'text-red-600 dark:text-red-400' : 'text-neutral-500'}">${DAYS_SHORT_ES[i]}</span>
+          <span class="w-8 h-8 flex items-center justify-center rounded-full text-lg leading-none ${today ? 'bg-red-600 text-white font-semibold' : ''}">${d.getDate()}</span>`;
+      }
+      function renderBriefWeek() {
+        calendarContainer.innerHTML = `<div class="divide-y divide-neutral-100 dark:divide-darkBorder">` + weekDays().map((d, i) => {
+          const list = getEventsForDate(toDateStr(d));
+          return `<div data-date="${toDateStr(d)}" class="day-cell flex gap-3 p-2.5 cursor-pointer min-h-[64px]">
+            <div class="w-10 shrink-0 flex flex-col items-center">${dayHeadHtml(d, i)}</div>
+            <div class="flex-1 min-w-0 space-y-0.5">${list.map(briefEventHtml).join('') || '<p class="text-[11px] text-neutral-400 py-2">Sin eventos</p>'}</div>
+          </div>`;
+        }).join('') + '</div>';
+      }
+      function renderRotatedWeek() {
+        calendarContainer.innerHTML = '';
+        const rot = document.getElementById('rotView');
+        const b = 'px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-darkBorder';
+        rot.innerHTML = `<div class="flex items-center gap-2 p-2 text-xs border-b border-neutral-200 dark:border-darkBorder">
+            <button type="button" data-rot="prev" class="${b}">‹</button><button type="button" data-rot="next" class="${b}">›</button>
+            <span class="flex-1 font-medium truncate">${currentRangeLabel.textContent}</span>
+            <button type="button" data-rot="close" class="${b}">Cerrar ✕</button>
+          </div>
+          <div class="grid grid-cols-7 flex-1 min-h-0 divide-x divide-neutral-100 dark:divide-darkBorder">` + weekDays().map((d, i) => `
+            <div data-date="${toDateStr(d)}" class="day-cell flex flex-col min-h-0 min-w-0 p-1 cursor-pointer">
+              <div class="flex items-center justify-center gap-1 pb-1">${dayHeadHtml(d, i)}</div>
+              <div class="flex-1 overflow-y-auto space-y-1">${getEventsForDate(toDateStr(d)).map(ev => `
+                <div data-event-id="${ev.id}" class="event-chip ${deadlineClass(ev)} ${ev.done ? 'opacity-50 line-through' : ''} p-1 rounded-md bg-neutral-100 dark:bg-darkCard text-[10px] leading-tight break-words" style="border-left:3px solid ${evColor(ev)}">${escapeHtml(ev.title)}</div>`).join('')}
+              </div>
+            </div>`).join('') + '</div>';
+      }
+      document.getElementById('rotView').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-rot]');
+        if (b) {
+          if (b.dataset.rot === 'close') setWeekMode(0);
+          else { state.currentDate.setDate(state.currentDate.getDate() + (b.dataset.rot === 'next' ? 7 : -7)); render(); }
+          return;
+        }
+        const chip = e.target.closest('.event-chip');
+        if (chip) { const ev = state.events.find(x => x.id === chip.dataset.eventId); if (ev) openEventModal(ev); return; }
+        const cell = e.target.closest('.day-cell');
+        if (cell) goToDay(cell.dataset.date);
+      });
+      function setWeekMode(m) { state.weekMode = m; localStorage.setItem('cal_week_mode', m); render(); }
+      function goToDay(dateStr) {
+        state.currentDate = parseDateStr(dateStr);
+        state.view = 'day';
+        localStorage.setItem(STORAGE_VIEW_KEY, 'day');
+        render();
+      }
+
+      function renderPlainYear() {
+        const year = state.currentDate.getFullYear();
+        const now = new Date();
+        let html = '<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 p-3">';
+        for (let m = 0; m < 12; m++) {
+          const offset = (new Date(year, m, 1).getDay() + 6) % 7;
+          const total = new Date(year, m + 1, 0).getDate();
+          html += `<div><button type="button" data-year-month="${m}" class="text-sm font-semibold capitalize mb-1">${MONTHS_ES[m]}</button>
+            <div class="grid grid-cols-7 text-center text-[11px] leading-6">
+              ${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<span class="text-neutral-400">${x}</span>`).join('')}
+              ${'<span></span>'.repeat(offset)}`;
+          for (let n = 1; n <= total; n++) {
+            const d = new Date(year, m, n);
+            html += `<button type="button" data-plain-day="${toDateStr(d)}" class="mx-auto w-6 h-6 rounded-full ${isSameDay(d, now) ? 'bg-red-600 text-white font-semibold' : ''}">${n}</button>`;
+          }
+          html += '</div></div>';
+        }
+        calendarContainer.innerHTML = html + '</div>';
+      }
+
+      function renderDetailedWeek() {
         const monday = getMondayOfWeek(state.currentDate);
         const today = new Date();
 
@@ -1049,7 +1164,7 @@
                   </div>
                 ` : dayEvents.map(ev => `
                   <div data-event-id="${ev.id}"
-                    class="event-chip ${ev.done ? 'opacity-50 line-through' : ''} p-2.5 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200/70 dark:border-darkBorder hover:border-neutral-400 dark:hover:border-neutral-600 transition shadow-2xs"
+                    class="event-chip ${deadlineClass(ev)} ${ev.done ? 'opacity-50 line-through' : ''} p-2.5 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200/70 dark:border-darkBorder hover:border-neutral-400 dark:hover:border-neutral-600 transition shadow-2xs"
                     style="border-left: 3px solid ${evColor(ev)}">
                     <div class="text-[10px] font-medium text-neutral-400 dark:text-neutral-500 mb-0.5">
                       ${ev.allDay ? 'Todo el día' : `${ev.startTime || ''}${ev.endTime ? ' – ' + ev.endTime : ''}`}
@@ -1098,8 +1213,9 @@
           return;
         }
 
-        // Clic normal en el día: abrir la agenda lateral
-        openDayAgendaModal(dateStr);
+        // Mes: cambia el panel lateral. Semana: abre la vista de día
+        if (state.view === 'week') goToDay(dateStr);
+        else openDayAgendaModal(dateStr);
       });
 
       // --- MODAL DE AGENDA DEL DÍA (ALT + CLIC) ---
@@ -1446,7 +1562,7 @@
                 tasksAdded = parsed.tasks.filter(t => t && t.id && t.title).length;
                 saveTasks();
               }
-              if (Array.isArray(parsed.lists) && parsed.lists.length >= 2) {
+              if (Array.isArray(parsed.lists) && parsed.lists.length >= 1) {
                 lists = parsed.lists;
                 saveLists();
               }
@@ -1486,7 +1602,7 @@
         } else if (state.view === 'month') {
           state.currentDate.setMonth(state.currentDate.getMonth() - 1);
         } else {
-          state.currentDate.setDate(state.currentDate.getDate() - 7);
+          state.currentDate.setDate(state.currentDate.getDate() - (state.view === 'day' ? 1 : 7));
         }
         render();
       });
@@ -1497,7 +1613,7 @@
         } else if (state.view === 'month') {
           state.currentDate.setMonth(state.currentDate.getMonth() + 1);
         } else {
-          state.currentDate.setDate(state.currentDate.getDate() + 7);
+          state.currentDate.setDate(state.currentDate.getDate() + (state.view === 'day' ? 1 : 7));
         }
         render();
       });
@@ -1508,10 +1624,20 @@
         render();
       });
 
+      let lastCycle = 0;
       document.querySelectorAll('[data-view]').forEach(btn => {
         btn.addEventListener('click', () => {
-          state.view = btn.dataset.view;
-          localStorage.setItem(STORAGE_VIEW_KEY, state.view);
+          const v = btn.dataset.view;
+          if (v !== state.view) {
+            if (v === 'day' || v === 'week') state.currentDate = parseDateStr(state.selectedAgendaDateStr || toDateStr(new Date()));
+            state.view = v;
+            localStorage.setItem(STORAGE_VIEW_KEY, v);
+          } else if (Date.now() - lastCycle > 450) {
+            // tocar otra vez la vista activa (o doble clic) alterna sus presentaciones
+            lastCycle = Date.now();
+            if (v === 'week') { setWeekMode((state.weekMode + 1) % 3); return; }
+            if (v === 'year') { state.yearMode = (state.yearMode + 1) % 2; localStorage.setItem('cal_year_mode', state.yearMode); }
+          }
           render();
         });
       });
@@ -1547,7 +1673,8 @@
         { key: 'doing', label: 'En curso' },
         { key: 'done', label: 'Hecho' }
       ];
-      let lists = DEFAULT_LISTS.map(l => ({ ...l })); // 'done' es la lista de tareas completadas
+      let lists = DEFAULT_LISTS.slice(0, 2).map(l => ({ ...l }));
+      let activeList = localStorage.getItem('cal_active_list') || '';
       let tasks = [];
       let goals = {}; // { 'YYYY-MM': [{ id, text, done }] }
 
@@ -1559,7 +1686,7 @@
         try { goals = JSON.parse(localStorage.getItem(STORAGE_GOALS_KEY)) || {}; } catch (e) { goals = {}; }
         try {
           const l = JSON.parse(localStorage.getItem(STORAGE_LISTS_KEY));
-          if (Array.isArray(l) && l.length >= 2) lists = l;
+          if (Array.isArray(l) && l.length >= 1) lists = l;
         } catch (e) { /* se usan las listas por defecto */ }
       }
       function saveTasks() { try { localStorage.setItem(STORAGE_TASKS_KEY, JSON.stringify(tasks)); notifySync('tasks'); } catch (e) { showToast('Error al guardar'); } }
@@ -1567,7 +1694,17 @@
       function escapeAttr(s) { return escapeHtml(String(s)).replace(/"/g, '&quot;'); }
       function saveGoals() { try { localStorage.setItem(STORAGE_GOALS_KEY, JSON.stringify(goals)); notifySync('goals'); } catch (e) { showToast('Error al guardar'); } }
 
-      function visibleTasks() { return state.filter ? tasks.filter(t => t.cat === state.filter) : tasks; }
+      // Convierte la antigua lista "Completadas" en tareas tachadas (se guarda con tu siguiente cambio)
+      function normalizeTasks() {
+        lists = lists.filter(l => l.key !== 'done');
+        if (!lists.length) lists = [{ key: 'todo', label: 'Por hacer' }];
+        tasks.forEach(t => {
+          if (t.status === 'done') t.done = true;
+          if (!lists.some(l => l.key === t.status)) t.status = lists[0].key;
+        });
+        if (!lists.some(l => l.key === activeList)) activeList = lists[0].key;
+      }
+      function visibleTasks() { return tasks.filter(t => t.status === activeList); }
 
       function yearGoalStats(year) {
         let total = 0, done = 0;
@@ -1577,65 +1714,68 @@
         return { total, done };
       }
 
-      // --- Vista Tareas (kanban) ---
+      // --- Vista Tareas: una lista a la vez ---
       function taskCardHtml(t) {
-        const todayStr = toDateStr(new Date());
-        const done = t.status === 'done';
-        const cat = CATS[t.cat];
-        const overdue = t.due && !done && t.due < todayStr;
+        const done = !!t.done;
+        const overdue = t.due && !done && t.due < toDateStr(new Date());
         const due = t.due ? parseDateStr(t.due) : null;
         return `
-          <div draggable="true" data-task-id="${t.id}"
-            class="task-card p-3 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200/80 dark:border-darkBorder hover:border-neutral-400 dark:hover:border-neutral-600 cursor-grab transition ${done ? 'opacity-60' : ''}">
-            <div class="flex items-start gap-2.5">
+          <div data-task-id="${t.id}" class="task-card p-3 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200/80 dark:border-darkBorder ${done ? 'opacity-60' : ''}">
+            <div class="flex items-start gap-3">
               <button type="button" data-task-toggle="${t.id}" title="${done ? 'Marcar como pendiente' : 'Marcar como hecha'}"
-                class="mt-0.5 w-4 h-4 rounded-full border ${done ? 'bg-neutral-900 border-neutral-900 dark:bg-white dark:border-white' : 'border-neutral-300 dark:border-neutral-600 hover:border-neutral-900 dark:hover:border-white'} shrink-0 flex items-center justify-center transition">
-                ${done ? '<svg class="w-2.5 h-2.5 text-white dark:text-black" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
-              </button>
+                class="mt-0.5 w-5 h-5 rounded-full border shrink-0 flex items-center justify-center ${done ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-black dark:border-white' : 'border-neutral-300 dark:border-neutral-600'}">${done ? '✓' : ''}</button>
               <div class="min-w-0 flex-1">
-                <p class="text-xs font-medium leading-snug ${done ? 'line-through text-neutral-400 dark:text-neutral-500' : 'text-neutral-900 dark:text-neutral-100'}">${escapeHtml(t.title)}</p>
-                ${(cat || due) ? `
-                  <div class="mt-1.5 flex items-center gap-2 text-[10px] text-neutral-500 dark:text-neutral-400">
-                    ${cat ? `<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:${done ? '#9CA3AF' : cat.color}"></span>${cat.label}</span>` : ''}
-                    ${due ? `<span class="${overdue ? 'text-red-600 dark:text-red-400 font-medium' : ''}">${due.getDate()} ${MONTHS_ES[due.getMonth()].slice(0, 3)}</span>` : ''}
-                  </div>` : ''}
+                <p class="text-sm leading-snug ${done ? 'line-through text-neutral-400' : ''}">${escapeHtml(t.title)}</p>
+                ${due ? `<p class="mt-1 text-[11px] ${overdue ? 'text-red-600 font-medium' : 'text-neutral-500'}">${due.getDate()} ${MONTHS_ES[due.getMonth()].slice(0, 3)}</p>` : ''}
                 ${t.notes ? `<p class="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1 line-clamp-2">${escapeHtml(t.notes)}</p>` : ''}
               </div>
+              <button type="button" data-task-edit="${t.id}" title="Editar" class="px-1.5 text-neutral-400">✎</button>
             </div>
           </div>`;
       }
 
       function renderTasksView() {
-        const firstKey = lists[0].key;
-        let orphan = false;
-        tasks.forEach(t => { if (!lists.some(l => l.key === t.status)) { t.status = firstKey; orphan = true; } });
-        if (orphan) saveTasks();
-
-        const visible = visibleTasks();
-        const canDelete = lists.length > 2;
+        normalizeTasks();
+        const items = visibleTasks();
+        const ordered = items.filter(t => !t.done).concat(items.filter(t => t.done));
+        updateEventCounter();
         calendarContainer.innerHTML = `
-          <div class="flex flex-1 min-h-[520px] overflow-x-auto snap-x snap-mandatory sm:snap-none divide-x divide-neutral-100 dark:divide-darkBorder">
-            ${lists.map(col => {
-              const items = visible.filter(t => t.status === col.key);
-              return `
-              <div data-task-col="${col.key}" class="group flex flex-col gap-2.5 p-3 flex-1 min-w-[82vw] sm:min-w-[260px] snap-start transition-colors">
-                <div class="flex items-center gap-2 px-1 pt-1">
-                  <input type="text" data-list-name="${col.key}" value="${escapeAttr(col.label)}" maxlength="40"
-                    class="flex-1 min-w-0 bg-transparent text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 focus:text-neutral-900 dark:focus:text-white rounded-md px-1.5 py-0.5 border border-transparent hover:border-neutral-200 dark:hover:border-darkBorder focus:border-neutral-400 dark:focus:border-neutral-500 focus:outline-none transition" />
-                  <span class="text-[11px] text-neutral-400 dark:text-neutral-500">${items.length}</span>
-                  ${canDelete && col.key !== 'done' ? `<button type="button" data-list-del="${col.key}" title="Eliminar lista" class="opacity-0 group-hover:opacity-100 text-neutral-400 hover:text-red-600 dark:hover:text-red-400 transition leading-none">×</button>` : ''}
-                </div>
-                <input type="text" data-task-add="${col.key}" placeholder="+ Nueva tarea"
-                  class="w-full px-3 py-2 rounded-xl text-xs bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition" />
-                <div class="flex flex-col gap-2 flex-1">${items.map(taskCardHtml).join('')}</div>
-              </div>`;
-            }).join('')}
-            <div class="flex flex-col p-3 w-60 shrink-0">
-              <input type="text" data-list-add placeholder="+ Nueva lista" maxlength="40"
-                class="w-full px-3 py-2 rounded-xl text-xs bg-neutral-50 dark:bg-darkBg border border-dashed border-neutral-300 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition" />
+          <div class="flex flex-wrap items-center gap-1.5 p-3 border-b border-neutral-100 dark:border-darkBorder">
+            ${lists.map(l => `<button type="button" data-list-tab="${l.key}" class="px-3 py-1.5 rounded-full text-xs font-medium ${l.key === activeList ? 'bg-neutral-900 text-white dark:bg-white dark:text-black' : 'bg-neutral-100 dark:bg-darkBg text-neutral-500'}">${escapeHtml(l.label)}</button>`).join('')}
+            <button type="button" data-list-new title="Nueva lista" class="w-8 h-8 rounded-full border border-dashed border-neutral-300 dark:border-darkBorder">+</button>
+          </div>
+          <div class="w-full max-w-2xl mx-auto p-3 flex flex-col gap-2 min-h-[420px]">
+            <div class="flex items-center justify-end gap-3 text-[11px] text-neutral-500">
+              <button type="button" data-list-rename>Renombrar lista</button>
+              ${lists.length > 1 ? '<button type="button" data-list-del class="text-red-500">Borrar lista</button>' : ''}
             </div>
+            <input type="text" data-task-add="${activeList}" placeholder="+ Nueva tarea" class="w-full px-3 py-2 rounded-xl text-sm bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none" />
+            ${ordered.map(taskCardHtml).join('')}
           </div>`;
       }
+
+      let undoData = null, undoTimer = null;
+      function deleteTaskWithUndo(id) {
+        const index = tasks.findIndex(t => t.id === id);
+        if (index === -1) return;
+        undoData = { task: tasks[index], index };
+        tasks.splice(index, 1);
+        saveTasks(); render();
+        const bar = document.getElementById('undoBar');
+        bar.classList.remove('hidden'); bar.classList.add('flex');
+        clearTimeout(undoTimer);
+        undoTimer = setTimeout(hideUndo, 5000);
+      }
+      function hideUndo() { const bar = document.getElementById('undoBar'); bar.classList.add('hidden'); bar.classList.remove('flex'); undoData = null; }
+      document.getElementById('undoBtn').addEventListener('click', () => {
+        if (undoData) { tasks.splice(undoData.index, 0, undoData.task); saveTasks(); render(); }
+        hideUndo();
+      });
+      calendarContainer.addEventListener('dblclick', (e) => {
+        if (e.target.closest('button')) return;
+        const card = e.target.closest('[data-task-id]');
+        if (card) deleteTaskWithUndo(card.dataset.taskId);
+      });
 
       function goalCat(g) {
         if (g.cat && CATS[g.cat]) return g.cat;
@@ -1694,28 +1834,47 @@
         if (toggle) {
           const t = tasks.find(x => x.id === toggle.dataset.taskToggle);
           if (t) {
-            t.status = t.status === 'done' ? (lists.find(l => l.key !== 'done') || lists[0]).key : 'done';
+            t.done = !t.done;
+            tasks = tasks.filter(x => x.id !== t.id).concat(t);
             saveTasks(); render();
           }
           return;
         }
-        const card = e.target.closest('[data-task-id]');
-        if (card) {
-          const t = tasks.find(x => x.id === card.dataset.taskId);
+        const edit = e.target.closest('[data-task-edit]');
+        if (edit) {
+          const t = tasks.find(x => x.id === edit.dataset.taskEdit);
           if (t) openTaskModal(t);
           return;
         }
-        const listDel = e.target.closest('[data-list-del]');
-        if (listDel) {
-          const key = listDel.dataset.listDel;
-          if (lists.length <= 2 || key === 'done') return;
-          lists = lists.filter(l => l.key !== key);
-          const first = lists[0].key;
-          tasks.forEach(t => { if (t.status === key) t.status = first; });
-          saveLists(); saveTasks(); render();
+        const tab = e.target.closest('[data-list-tab]');
+        if (tab) { setActiveList(tab.dataset.listTab); return; }
+        if (e.target.closest('[data-list-new]')) {
+          const label = (window.prompt('Nombre de la nueva lista') || '').trim().slice(0, 40);
+          if (!label) return;
+          const key = 'l' + Date.now().toString(36);
+          lists.push({ key, label });
+          saveLists(); setActiveList(key);
+          return;
+        }
+        if (e.target.closest('[data-list-rename]')) {
+          const l = lists.find(x => x.key === activeList);
+          const label = (window.prompt('Nuevo nombre', l.label) || '').trim().slice(0, 40);
+          if (label) { l.label = label; saveLists(); render(); }
+          return;
+        }
+        if (e.target.closest('[data-list-del]')) {
+          if (lists.length <= 1) return;
+          const gone = lists.find(x => x.key === activeList);
+          const rest = lists.filter(l => l.key !== activeList);
+          if (!window.confirm(`¿Borrar la lista "${gone.label}"? Sus tareas pasan a "${rest[0].label}".`)) return;
+          tasks.forEach(t => { if (t.status === gone.key) t.status = rest[0].key; });
+          lists = rest;
+          saveLists(); saveTasks(); setActiveList(rest[0].key);
           showToast('Lista eliminada');
           return;
         }
+        const plain = e.target.closest('[data-plain-day]');
+        if (plain) { goToDay(plain.dataset.plainDay); return; }
         const monthBtn = e.target.closest('[data-year-month]');
         if (monthBtn) {
           const d = new Date(state.currentDate.getFullYear(), Number(monthBtn.dataset.yearMonth), 1);
@@ -1741,27 +1900,16 @@
         }
       });
 
+      function setActiveList(key) { activeList = key; localStorage.setItem('cal_active_list', key); render(); }
+
       calendarContainer.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter') return;
-        if (e.target.closest('[data-list-name]')) { e.target.blur(); return; }
-        const li = e.target.closest('[data-list-add]');
-        if (li) {
-          const label = li.value.trim();
-          if (!label) return;
-          const item = { key: 'l' + Date.now().toString(36), label };
-          const di = lists.findIndex(l => l.key === 'done');
-          if (di !== -1) lists.splice(di, 0, item); else lists.push(item);
-          saveLists(); render();
-          const again = calendarContainer.querySelector('[data-list-add]');
-          if (again) again.focus();
-          return;
-        }
         const ti = e.target.closest('[data-task-add]');
         if (ti) {
           const title = ti.value.trim();
           if (!title) return;
           const status = ti.dataset.taskAdd;
-          tasks.push({ id: newId(), title, status, cat: state.filter || '', due: '', notes: '' });
+          tasks.push({ id: newId(), title, status, cat: '', due: '', notes: '' });
           saveTasks(); render();
           const again = calendarContainer.querySelector(`[data-task-add="${status}"]`);
           if (again) again.focus();
@@ -1777,48 +1925,6 @@
           const again = calendarContainer.querySelector(`[data-goal-add="${key}"]`);
           if (again) again.focus();
         }
-      });
-
-      // Renombrar listas (se guarda al salir del campo)
-      calendarContainer.addEventListener('change', (e) => {
-        const inp = e.target.closest('[data-list-name]');
-        if (!inp) return;
-        const l = lists.find(x => x.key === inp.dataset.listName);
-        const v = inp.value.trim();
-        if (!l) return;
-        if (v) { l.label = v; saveLists(); } else { inp.value = l.label; }
-      });
-
-      // Arrastrar tarjetas entre columnas
-      calendarContainer.addEventListener('dragstart', (e) => {
-        const card = e.target.closest('[data-task-id]');
-        if (!card) return;
-        e.dataTransfer.setData('text/plain', card.dataset.taskId);
-        e.dataTransfer.effectAllowed = 'move';
-        setTimeout(() => card.classList.add('opacity-40'), 0);
-      });
-      calendarContainer.addEventListener('dragend', () => {
-        calendarContainer.querySelectorAll('.opacity-40').forEach(el => el.classList.remove('opacity-40'));
-        calendarContainer.querySelectorAll('[data-task-col]').forEach(c => c.classList.remove('bg-neutral-50', 'dark:bg-darkHover/40'));
-      });
-      calendarContainer.addEventListener('dragover', (e) => {
-        const col = e.target.closest('[data-task-col]');
-        if (!col) return;
-        e.preventDefault();
-        calendarContainer.querySelectorAll('[data-task-col]').forEach(c => c.classList.toggle('bg-neutral-50', c === col));
-        calendarContainer.querySelectorAll('[data-task-col]').forEach(c => c.classList.toggle('dark:bg-darkHover/40', c === col));
-      });
-      calendarContainer.addEventListener('drop', (e) => {
-        const col = e.target.closest('[data-task-col]');
-        if (!col) return;
-        e.preventDefault();
-        const t = tasks.find(x => x.id === e.dataTransfer.getData('text/plain'));
-        if (t && t.status !== col.dataset.taskCol) {
-          t.status = col.dataset.taskCol;
-          tasks = tasks.filter(x => x.id !== t.id).concat(t);
-          saveTasks();
-        }
-        render();
       });
 
       // --- Modal de tarea ---
@@ -1846,8 +1952,8 @@
         taskIdInput.value = t ? t.id : '';
         taskTitleInput.value = t ? t.title : '';
         taskStatusInput.innerHTML = lists.map(c => `<option value="${c.key}">${escapeHtml(c.label)}</option>`).join('');
-        taskStatusInput.value = t ? t.status : lists[0].key;
-        taskCatInput.value = t ? (t.cat || '') : (state.filter || '');
+        taskStatusInput.value = t ? t.status : (activeList || lists[0].key);
+        taskCatInput.value = t ? (t.cat || '') : '';
         taskDueInput.value = t ? (t.due || '') : '';
         taskNotesInput.value = t ? (t.notes || '') : '';
         deleteTaskBtn.classList.toggle('hidden', !t);
@@ -1864,7 +1970,8 @@
         const payload = {
           id: id || newId(), title,
           status: taskStatusInput.value, cat: taskCatInput.value,
-          due: taskDueInput.value, notes: taskNotesInput.value.trim()
+          due: taskDueInput.value, notes: taskNotesInput.value.trim(),
+          done: !!(tasks.find(x => x.id === id) || {}).done
         };
         const idx = tasks.findIndex(x => x.id === id);
         if (idx !== -1) tasks[idx] = payload; else tasks.push(payload);
@@ -1896,14 +2003,15 @@
 
       // --- Teclado: 1 semana · 2 mes · 3 año · 4 tareas · flechas entre días ---
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') { closeTaskModal(); return; }
+        if (e.key === 'Escape') { closeTaskModal(); if (state.view === 'week' && state.weekMode === 2) setWeekMode(0); return; }
         if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
         const ae = document.activeElement;
         const typing = ae && (['INPUT', 'TEXTAREA', 'SELECT'].includes(ae.tagName) || ae.isContentEditable);
         const modalOpen = !eventModal.classList.contains('hidden') || !taskModal.classList.contains('hidden');
         if (typing || modalOpen) return;
 
-        const viewKeys = { '1': 'week', '2': 'month', '3': 'year', '4': 'tasks' };
+        if (e.key === 'Escape') return;
+        const viewKeys = { '1': 'day', '2': 'week', '3': 'month', '4': 'year', '5': 'tasks' };
         if (viewKeys[e.key]) {
           e.preventDefault();
           if (state.selectedAgendaDateStr) state.currentDate = parseDateStr(state.selectedAgendaDateStr);
@@ -1915,7 +2023,7 @@
 
         const deltas = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
         if (!(e.key in deltas)) return;
-        if (state.view !== 'month' && state.view !== 'week') return;
+        if (!['day', 'month', 'week'].includes(state.view)) return;
         e.preventDefault();
         const base = parseDateStr(state.selectedAgendaDateStr || toDateStr(new Date()));
         base.setDate(base.getDate() + deltas[e.key]);
@@ -1923,6 +2031,58 @@
         state.currentDate = new Date(base);
         render();
       });
+
+      // --- PANTALLA COMPLETA ---
+      document.getElementById('fullscreenBtn').addEventListener('click', () => {
+        dataDropdown.classList.add('hidden');
+        const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+        if (p) p.catch(() => showToast('Este navegador no permite pantalla completa'));
+        else showToast('Este navegador no permite pantalla completa');
+      });
+
+      // --- AVISOS (mientras la app está abierta) ---
+      const canNotify = () => 'Notification' in window && Notification.permission === 'granted';
+      function sendNotice(title, body, tag) {
+        const options = { body, tag, icon: 'icon-192.png' };
+        const fallback = () => { try { new Notification(title, options); } catch (e) { showToast(title); } };
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+          navigator.serviceWorker.ready.then(r => r.showNotification(title, options)).catch(fallback);
+        } else fallback();
+      }
+      function checkNotices() {
+        if (!canNotify()) return;
+        const now = new Date(), today = toDateStr(now);
+        let sent = {};
+        try { sent = JSON.parse(localStorage.getItem('cal_notified')) || {}; } catch (e) {}
+        if (sent.day !== today) sent = { day: today, ids: [] };
+        const pending = state.events.filter(ev => ev.date === today && !ev.done);
+        if (!sent.ids.includes('resumen') && pending.length) {
+          const limits = pending.filter(isDeadline).map(ev => ev.title);
+          sendNotice(`Hoy tienes ${pending.length} pendientes`, limits.length ? 'Fecha límite: ' + limits.join(', ') : pending.slice(0, 3).map(ev => ev.title).join(' · '), 'resumen');
+          sent.ids.push('resumen');
+        }
+        const minutes = now.getHours() * 60 + now.getMinutes();
+        pending.filter(ev => !ev.allDay && ev.startTime).forEach(ev => {
+          const [h, m] = ev.startTime.split(':').map(Number);
+          const left = h * 60 + m - minutes;
+          if (left <= 10 && left >= -5 && !sent.ids.includes(ev.id)) {
+            sendNotice(ev.title, 'A las ' + ev.startTime, ev.id);
+            sent.ids.push(ev.id);
+          }
+        });
+        localStorage.setItem('cal_notified', JSON.stringify(sent));
+      }
+      document.getElementById('notifyBtn').addEventListener('click', () => {
+        dataDropdown.classList.add('hidden');
+        if (!('Notification' in window)) { showToast('Este navegador no admite avisos'); return; }
+        Notification.requestPermission().then(p => {
+          showToast(p === 'granted' ? 'Avisos activados' : 'Permiso de avisos no concedido');
+          checkNotices();
+        });
+      });
+      setInterval(checkNotices, 30000);
+      setTimeout(checkNotices, 3000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNotices(); });
 
       // --- PUENTE PARA LA SINCRONIZACIÓN (Firebase) ---
       // El módulo de abajo usa esto para leer/escribir datos y enterarse de los cambios.
@@ -1950,6 +2110,7 @@
       loadCats();
       loadEvents();
       loadTasksAndGoals();
+      normalizeTasks();
       renderCategoryUI();
       render();
     })();
@@ -2046,7 +2207,7 @@
     // ---------- Reglas de combinación ----------
     function valid(col, v) {
       if (col === 'goals') return v && typeof v === 'object' && !Array.isArray(v);
-      if (col === 'lists') return Array.isArray(v) && v.length >= 2;
+      if (col === 'lists') return Array.isArray(v) && v.length >= 1;
       return Array.isArray(v);
     }
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
