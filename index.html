@@ -83,7 +83,7 @@
     /* Evita el zoom automático al escribir en iPhone */
     @media (max-width: 640px) {
       #eventModal input:not([type="checkbox"]):not([type="color"]), #eventModal textarea,
-      #taskModal input, #taskModal select, #taskModal textarea, #syncModal input,
+      #taskModal input, #taskModal select, #catModal input, #taskModal textarea, #syncModal input,
       [data-task-add], [data-goal-add], [data-list-add] { font-size: 16px !important; }
     }
 
@@ -200,13 +200,6 @@
   <!-- Filtros por categoría + atajos -->
   <div class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 pt-3 pb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[11px] text-neutral-500 dark:text-neutral-400">
     <div class="flex items-center gap-1" id="filterBar">
-      <button type="button" data-filter="psi" class="filter-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent hover:bg-neutral-100 dark:hover:bg-darkHover transition"><span class="w-2.5 h-2.5 rounded-full" style="background:#8B5CF6"></span>Psicología</button>
-      <button type="button" data-filter="der" class="filter-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent hover:bg-neutral-100 dark:hover:bg-darkHover transition"><span class="w-2.5 h-2.5 rounded-full" style="background:#2563EB"></span>Derecho</button>
-      <button type="button" data-filter="lec" class="filter-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent hover:bg-neutral-100 dark:hover:bg-darkHover transition"><span class="w-2.5 h-2.5 rounded-full" style="background:#10B981"></span>Lecturas</button>
-      <button type="button" data-filter="eje" class="filter-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent hover:bg-neutral-100 dark:hover:bg-darkHover transition"><span class="w-2.5 h-2.5 rounded-full" style="background:#F97316"></span>Ejercicio</button>
-      <button type="button" data-filter="ing" class="filter-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent hover:bg-neutral-100 dark:hover:bg-darkHover transition"><span class="w-2.5 h-2.5 rounded-full" style="background:#EAB308"></span>Inglés</button>
-      <button type="button" data-filter="plan" class="filter-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent hover:bg-neutral-100 dark:hover:bg-darkHover transition"><span class="w-2.5 h-2.5 rounded-full" style="background:#64748B"></span>Planificación</button>
-      <button type="button" data-filter="prod" class="filter-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent hover:bg-neutral-100 dark:hover:bg-darkHover transition"><span class="w-2.5 h-2.5 rounded-full" style="background:#EC4899"></span>Producción</button>
       <button type="button" id="clearFilterBtn" class="hidden ml-1 px-2.5 py-1 rounded-full bg-neutral-900 text-white dark:bg-white dark:text-black font-medium hover:opacity-90 transition">Mostrar todo</button>
     </div>
     <div class="flex items-center gap-3 text-neutral-400 dark:text-neutral-500">
@@ -298,18 +291,11 @@
             <div class="relative flex-1">
               <input type="text" id="eventHexInput" value="#2563EB" maxlength="7" placeholder="#RRGGBB"
                 class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder font-mono uppercase focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition" />
+              <span id="eventCatHint" class="block mt-1 text-[11px] text-neutral-400 dark:text-neutral-500"></span>
             </div>
 
             <!-- Muestras rápidas minimalistas -->
             <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto" id="colorSwatches">
-              <button type="button" data-hex="#2563EB" class="w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-[#2563EB] hover:scale-110 transition" title="Derecho (#2563EB)"></button>
-              <button type="button" data-hex="#10B981" class="w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-[#10B981] hover:scale-110 transition" title="Lecturas personales (#10B981)"></button>
-              <button type="button" data-hex="#F97316" class="w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-[#F97316] hover:scale-110 transition" title="Ejercicio (#F97316)"></button>
-              <button type="button" data-hex="#EAB308" class="w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-[#EAB308] hover:scale-110 transition" title="Inglés (#EAB308)"></button>
-              <button type="button" data-hex="#EF4444" class="w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-[#EF4444] hover:scale-110 transition" title="#EF4444"></button>
-              <button type="button" data-hex="#8B5CF6" class="w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-[#8B5CF6] hover:scale-110 transition" title="Psicología (#8B5CF6)"></button>
-              <button type="button" data-hex="#64748B" class="w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-[#64748B] hover:scale-110 transition" title="Planificación (#64748B)"></button>
-              <button type="button" data-hex="#EC4899" class="w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-[#EC4899] hover:scale-110 transition" title="Producción (#EC4899)"></button>
             </div>
           </div>
         </div>
@@ -418,6 +404,37 @@
     </div>
   </div>
 
+  <!-- MODAL: CATEGORÍAS -->
+  <div id="catModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 dark:bg-black/70 backdrop-blur-xs">
+    <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-neutral-100 dark:border-darkBorder flex items-center justify-between">
+        <h2 class="text-sm font-semibold tracking-tight">Categorías</h2>
+        <button id="closeCatModalBtn" type="button" class="p-1 rounded-lg text-neutral-400 hover:text-neutral-800 dark:hover:text-white transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 text-xs space-y-4 max-h-[75vh] overflow-y-auto">
+        <div id="catList" class="space-y-1"></div>
+        <form id="catForm" class="space-y-3 pt-3 border-t border-neutral-100 dark:border-darkBorder">
+          <p id="catFormTitle" class="font-medium text-neutral-700 dark:text-neutral-300">Nueva categoría</p>
+          <input type="hidden" id="catKeyInput" />
+          <input type="text" id="catNameInput" maxlength="30" placeholder="Nombre (ej. Calendario UNRC)" autocomplete="off"
+            class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 text-sm transition" />
+          <div class="flex items-center gap-2.5">
+            <input type="color" id="catColorPicker" value="#6366F1" class="w-9 h-9 rounded-lg cursor-pointer shrink-0 border border-neutral-200 dark:border-darkBorder" />
+            <input type="text" id="catHexInput" value="#6366F1" maxlength="7" placeholder="#RRGGBB"
+              class="flex-1 px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder font-mono uppercase focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition" />
+          </div>
+          <p id="catError" class="text-red-600 dark:text-red-400 min-h-[1em]"></p>
+          <div class="flex items-center gap-2">
+            <button type="submit" id="catSaveBtn" class="flex-1 px-4 py-2 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-black font-medium hover:opacity-90 transition">Guardar categoría</button>
+            <button type="button" id="catCancelBtn" class="hidden px-4 py-2 rounded-xl border border-neutral-200 dark:border-darkBorder hover:bg-neutral-100 dark:hover:bg-darkHover font-medium transition">Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- Notificación Toast discreta -->
   <div id="toast" style="bottom:max(1.25rem, env(safe-area-inset-bottom))" class="fixed right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
     <div id="toastMessage" class="px-4 py-2.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-black text-xs font-medium shadow-lg">
@@ -446,8 +463,14 @@
         eje:  { color: '#F97316', label: 'Ejercicio' },
         ing:  { color: '#EAB308', label: 'Inglés' },
         plan: { color: '#64748B', label: 'Planificación' },
-        prod: { color: '#EC4899', label: 'Producción' }
+        prod: { color: '#EC4899', label: 'Producción' },
+        uas:  { color: '#0EA5E9', label: 'Calendario UAS' },
+        unrc: { color: '#14B8A6', label: 'Calendario UNRC' },
+        fest: { color: '#EF4444', label: 'Festivos y cumpleaños' }
       };
+      const BASE_KEYS = new Set(Object.keys(CATS));
+      const STORAGE_CATS_KEY = 'minimal_calendar_cats_v1';
+      let customCats = []; // categorías creadas a mano: { key, label, color }
       const ev = (n, date, cat, title, notes = '') => ({
         id: 'seed-' + String(n).padStart(3, '0'), title, date,
         allDay: true, startTime: '', endTime: '', color: CATS[cat].color, notes
@@ -663,6 +686,150 @@
         });
         document.getElementById('clearFilterBtn').classList.toggle('hidden', !state.filter);
       }
+
+      // --- CATEGORÍAS PERSONALIZADAS ---
+      function loadCats() {
+        try { customCats = JSON.parse(localStorage.getItem(STORAGE_CATS_KEY)) || []; } catch (e) { customCats = []; }
+        if (!Array.isArray(customCats)) customCats = [];
+        applyCats();
+      }
+      function applyCats() {
+        Object.keys(CATS).forEach(k => { if (!BASE_KEYS.has(k)) delete CATS[k]; });
+        const used = new Set(Object.values(CATS).map(c => c.color.toUpperCase()));
+        customCats = customCats.filter(c => c && c.key && c.label && normalizeHex(String(c.color || '')) && !BASE_KEYS.has(c.key));
+        customCats.forEach(c => {
+          const hex = normalizeHex(c.color);
+          if (used.has(hex)) return; // un color solo puede pertenecer a una categoría
+          used.add(hex);
+          CATS[c.key] = { color: hex, label: String(c.label) };
+        });
+      }
+      function saveCats() {
+        try { localStorage.setItem(STORAGE_CATS_KEY, JSON.stringify(customCats)); notifySync('cats'); } catch (e) { showToast('Error al guardar categorías'); }
+        applyCats();
+        renderCategoryUI();
+        render();
+      }
+      function renderCategoryUI() {
+        // Barra de filtros
+        const bar = document.getElementById('filterBar');
+        bar.querySelectorAll('.filter-chip, #manageCatsBtn').forEach(n => n.remove());
+        const clearBtn = document.getElementById('clearFilterBtn');
+        Object.keys(CATS).forEach(k => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.dataset.filter = k;
+          b.className = 'filter-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent hover:bg-neutral-100 dark:hover:bg-darkHover transition';
+          b.innerHTML = `<span class="w-2.5 h-2.5 rounded-full" style="background:${CATS[k].color}"></span>${escapeHtml(k === 'lec' ? 'Lecturas' : CATS[k].label)}`;
+          bar.insertBefore(b, clearBtn);
+        });
+        const m = document.createElement('button');
+        m.type = 'button'; m.id = 'manageCatsBtn'; m.title = 'Crear o editar categorías';
+        m.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-full border border-dashed border-neutral-300 dark:border-darkBorder hover:bg-neutral-100 dark:hover:bg-darkHover transition shrink-0 whitespace-nowrap';
+        m.innerHTML = '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>Categoría';
+        bar.insertBefore(m, clearBtn);
+        if (state.filter && !CATS[state.filter]) state.filter = null;
+
+        // Muestras de color del formulario de evento
+        document.getElementById('colorSwatches').innerHTML = Object.keys(CATS).map(k =>
+          `<button type="button" data-hex="${CATS[k].color}" class="w-6 h-6 sm:w-5 sm:h-5 rounded-full hover:scale-110 transition" style="background:${CATS[k].color}" title="${escapeHtml(CATS[k].label)} (${CATS[k].color})"></button>`).join('');
+
+        fillTaskCatOptions();
+        renderCatList();
+      }
+
+      const catModal = document.getElementById('catModal');
+      const catList = document.getElementById('catList');
+      const catKeyInput = document.getElementById('catKeyInput');
+      const catNameInput = document.getElementById('catNameInput');
+      const catColorPicker = document.getElementById('catColorPicker');
+      const catHexInput = document.getElementById('catHexInput');
+      const catError = document.getElementById('catError');
+
+      function renderCatList() {
+        catList.innerHTML = Object.keys(CATS).map(k => {
+          const custom = !BASE_KEYS.has(k);
+          return `<div class="flex items-center gap-2 px-2 py-1.5 rounded-lg ${custom ? 'hover:bg-neutral-100 dark:hover:bg-darkHover' : ''}">
+            <span class="w-3 h-3 rounded-full shrink-0" style="background:${CATS[k].color}"></span>
+            <span class="flex-1 truncate">${escapeHtml(CATS[k].label)}</span>
+            <span class="font-mono text-[10px] text-neutral-400">${CATS[k].color}</span>
+            ${custom ? `<button type="button" data-cat-edit="${k}" class="px-1.5 text-neutral-500 hover:text-neutral-900 dark:hover:text-white">Editar</button>
+            <button type="button" data-cat-del="${k}" class="px-1.5 text-red-500 hover:text-red-700">Borrar</button>` : '<span class="text-[10px] text-neutral-400">base</span>'}
+          </div>`;
+        }).join('');
+      }
+      function resetCatForm() {
+        catKeyInput.value = ''; catNameInput.value = ''; catError.textContent = '';
+        catColorPicker.value = '#6366F1'; catHexInput.value = '#6366F1';
+        document.getElementById('catFormTitle').textContent = 'Nueva categoría';
+        document.getElementById('catSaveBtn').textContent = 'Guardar categoría';
+        document.getElementById('catCancelBtn').classList.add('hidden');
+      }
+      function openCatModal() { resetCatForm(); renderCatList(); catModal.classList.remove('hidden'); setTimeout(() => catNameInput.focus(), 50); }
+      function closeCatModal() { catModal.classList.add('hidden'); }
+
+      document.getElementById('filterBar').addEventListener('click', (e) => {
+        if (e.target.closest('#manageCatsBtn')) openCatModal();
+      });
+      document.getElementById('closeCatModalBtn').addEventListener('click', closeCatModal);
+      catModal.addEventListener('click', (e) => { if (e.target === catModal) closeCatModal(); });
+      document.getElementById('catCancelBtn').addEventListener('click', resetCatForm);
+      catColorPicker.addEventListener('input', (e) => { catHexInput.value = e.target.value.toUpperCase(); });
+      catHexInput.addEventListener('input', (e) => { const v = normalizeHex(e.target.value); if (v) catColorPicker.value = v; });
+
+      catList.addEventListener('click', (e) => {
+        const ed = e.target.closest('[data-cat-edit]');
+        const del = e.target.closest('[data-cat-del]');
+        if (ed) {
+          const c = customCats.find(x => x.key === ed.dataset.catEdit);
+          if (!c) return;
+          catKeyInput.value = c.key; catNameInput.value = c.label;
+          catColorPicker.value = normalizeHex(c.color); catHexInput.value = normalizeHex(c.color);
+          document.getElementById('catFormTitle').textContent = 'Editar categoría';
+          document.getElementById('catSaveBtn').textContent = 'Guardar cambios';
+          document.getElementById('catCancelBtn').classList.remove('hidden');
+          catNameInput.focus();
+        } else if (del) {
+          const c = customCats.find(x => x.key === del.dataset.catDel);
+          if (!c) return;
+          if (!window.confirm(`¿Borrar la categoría "${c.label}"? Sus eventos se conservan, pero quedarán sin categoría.`)) return;
+          customCats = customCats.filter(x => x.key !== c.key);
+          tasks.forEach(t => { if (t.cat === c.key) t.cat = ''; });
+          saveTasks();
+          saveCats();
+          resetCatForm();
+          showToast('Categoría borrada');
+        }
+      });
+
+      document.getElementById('catForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = catNameInput.value.trim();
+        const hex = normalizeHex(catHexInput.value);
+        const editKey = catKeyInput.value;
+        if (!name) { catError.textContent = 'Escribe un nombre.'; return; }
+        if (!hex) { catError.textContent = 'El color debe ser HEX (#RRGGBB).'; return; }
+        const clash = Object.keys(CATS).find(k => k !== editKey && CATS[k].color.toUpperCase() === hex);
+        if (clash) { catError.textContent = `Ese color ya lo usa "${CATS[clash].label}". Elige otro.`; return; }
+        const dupName = Object.keys(CATS).find(k => k !== editKey && CATS[k].label.toLowerCase() === name.toLowerCase());
+        if (dupName) { catError.textContent = 'Ya existe una categoría con ese nombre.'; return; }
+        if (editKey) {
+          const c = customCats.find(x => x.key === editKey);
+          if (!c) return;
+          const oldHex = normalizeHex(c.color);
+          c.label = name; c.color = hex;
+          if (oldHex !== hex) {
+            // los eventos de esta categoría cambian al nuevo color para seguir en ella
+            state.events.forEach(ev => { if (String(ev.color || '').toUpperCase() === oldHex) ev.color = hex; });
+            saveEvents();
+          }
+        } else {
+          customCats.push({ key: 'c_' + Date.now().toString(36), label: name, color: hex });
+        }
+        saveCats();
+        resetCatForm();
+        showToast('Categoría guardada');
+      });
 
       function setFilter(key) {
         state.filter = (state.filter === key) ? null : key;
@@ -1089,10 +1256,18 @@
         const valid = normalizeHex(hex) || '#2563EB';
         eventColorPicker.value = valid;
         eventHexInput.value = valid;
+        updateCatHint();
+      }
+      function updateCatHint() {
+        const hint = document.getElementById('eventCatHint');
+        if (!hint) return;
+        const k = categoryOf({ color: eventHexInput.value });
+        hint.textContent = k ? 'Categoría: ' + CATS[k].label : 'Sin categoría (color libre)';
       }
 
       eventColorPicker.addEventListener('input', (e) => {
         eventHexInput.value = e.target.value.toUpperCase();
+        updateCatHint();
       });
 
       eventHexInput.addEventListener('input', (e) => {
@@ -1100,6 +1275,7 @@
         if (valid) {
           eventColorPicker.value = valid;
         }
+        updateCatHint();
       });
 
       eventHexInput.addEventListener('blur', (e) => {
@@ -1194,7 +1370,8 @@
           events: state.events,
           tasks,
           goals,
-          lists
+          lists,
+          cats: customCats
         };
         const filename = `calendario-respaldo-${toDateStr(new Date())}.json`;
         triggerDownload(JSON.stringify(exportData, null, 2), filename, 'application/json');
@@ -1272,6 +1449,12 @@
               if (Array.isArray(parsed.lists) && parsed.lists.length >= 2) {
                 lists = parsed.lists;
                 saveLists();
+              }
+              if (Array.isArray(parsed.cats)) {
+                const cm = new Map(customCats.map(c => [c.key, c]));
+                parsed.cats.forEach(c => { if (c && c.key && c.label && normalizeHex(String(c.color || ''))) cm.set(c.key, { key: String(c.key), label: String(c.label), color: normalizeHex(String(c.color)) }); });
+                customCats = Array.from(cm.values());
+                saveCats();
               }
               if (parsed.goals && typeof parsed.goals === 'object') {
                 goals = Object.assign({}, goals, parsed.goals);
@@ -1650,8 +1833,13 @@
       const taskNotesInput = document.getElementById('taskNotesInput');
       const deleteTaskBtn = document.getElementById('deleteTaskBtn');
 
-      taskCatInput.innerHTML = '<option value="">Sin categoría</option>' +
-        Object.keys(CATS).map(k => `<option value="${k}">${CATS[k].label}</option>`).join('');
+      function fillTaskCatOptions() {
+        const prev = taskCatInput.value;
+        taskCatInput.innerHTML = '<option value="">Sin categoría</option>' +
+          Object.keys(CATS).map(k => `<option value="${k}">${escapeHtml(CATS[k].label)}</option>`).join('');
+        if (prev && CATS[prev]) taskCatInput.value = prev;
+      }
+      fillTaskCatOptions();
 
       function openTaskModal(t = null) {
         taskModalTitle.textContent = t ? 'Editar tarea' : 'Nueva tarea';
@@ -1739,14 +1927,15 @@
       // --- PUENTE PARA LA SINCRONIZACIÓN (Firebase) ---
       // El módulo de abajo usa esto para leer/escribir datos y enterarse de los cambios.
       const sync = {
-        cols: ['events', 'tasks', 'goals', 'lists'],
+        cols: ['events', 'tasks', 'goals', 'lists', 'cats'],
         get(col) {
-          return col === 'events' ? state.events : col === 'tasks' ? tasks : col === 'goals' ? goals : lists;
+          return col === 'events' ? state.events : col === 'tasks' ? tasks : col === 'goals' ? goals : col === 'cats' ? customCats : lists;
         },
         set(col, val) {
           if (col === 'events') { state.events = val; localStorage.setItem(STORAGE_EVENTS_KEY, JSON.stringify(val)); }
           else if (col === 'tasks') { tasks = val; localStorage.setItem(STORAGE_TASKS_KEY, JSON.stringify(val)); }
           else if (col === 'goals') { goals = val; localStorage.setItem(STORAGE_GOALS_KEY, JSON.stringify(val)); }
+          else if (col === 'cats') { customCats = val; localStorage.setItem(STORAGE_CATS_KEY, JSON.stringify(val)); applyCats(); renderCategoryUI(); }
           else { lists = val; localStorage.setItem(STORAGE_LISTS_KEY, JSON.stringify(val)); }
         },
         rerender() { render(); },
@@ -1758,8 +1947,10 @@
 
       // --- INICIALIZACIÓN ---
       initTheme();
+      loadCats();
       loadEvents();
       loadTasksAndGoals();
+      renderCategoryUI();
       render();
     })();
   </script>
@@ -1862,10 +2053,11 @@
 
     // Primera vez que este dispositivo se sincroniza: se unen los datos de ambos lados.
     function merge(col, local, remote) {
-      if (col === 'events' || col === 'tasks') {
+      if (col === 'events' || col === 'tasks' || col === 'cats') {
         const m = new Map();
-        remote.forEach(x => { if (x && x.id) m.set(x.id, x); });
-        (Array.isArray(local) ? local : []).forEach(x => { if (x && x.id) m.set(x.id, x); });
+        const kid = (x) => x && (x.id || x.key);
+        remote.forEach(x => { if (kid(x)) m.set(kid(x), x); });
+        (Array.isArray(local) ? local : []).forEach(x => { if (kid(x)) m.set(kid(x), x); });
         return Array.from(m.values());
       }
       if (col === 'goals') {
