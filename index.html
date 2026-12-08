@@ -2,7 +2,15 @@
 <html lang="es" class="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Calendario" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <title>Calendario Minimalista</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -62,6 +70,23 @@
     .filter-chip.is-active { background: rgba(120,120,120,0.14); border-color: rgba(120,120,120,0.35); font-weight: 600; color: inherit; }
     .filter-chip.is-dim { opacity: 0.4; }
 
+    /* ---- Ajustes para celular / app instalada ---- */
+    body { min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); overscroll-behavior-y: none; }
+    header { padding-top: env(safe-area-inset-top); }
+    button, .day-cell, .event-chip { touch-action: manipulation; }
+    .filter-chip, #clearFilterBtn { flex-shrink: 0; white-space: nowrap; }
+    #filterBar { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+    #filterBar::-webkit-scrollbar { display: none; }
+    @media (min-width: 640px) { #filterBar { flex-wrap: wrap; overflow: visible; } }
+    /* Los botones que solo aparecían al pasar el mouse se ven (tenues) en pantallas táctiles */
+    @media (hover: none) { [class*="group-hover:opacity-100"] { opacity: .55 !important; } }
+    /* Evita el zoom automático al escribir en iPhone */
+    @media (max-width: 640px) {
+      #eventModal input:not([type="checkbox"]):not([type="color"]), #eventModal textarea,
+      #taskModal input, #taskModal select, #taskModal textarea, #syncModal input,
+      [data-task-add], [data-goal-add], [data-list-add] { font-size: 16px !important; }
+    }
+
     /* Input color nativo limpio */
     input[type="color"] {
       -webkit-appearance: none;
@@ -82,11 +107,10 @@
 
   <!-- Barra Superior Minimalista -->
   <header class="w-full border-b border-neutral-200/80 dark:border-darkBorder bg-white/80 dark:bg-darkBg/80 backdrop-blur-md sticky top-0 z-30">
-    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      
-      <!-- Izquierda: Título del mes/año + Navegación -->
-      <div class="flex items-center gap-2 sm:gap-4">
-        <div id="navGroup" class="flex items-center gap-1">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-2 sm:py-0 sm:h-16 flex flex-wrap sm:flex-nowrap items-center gap-x-2 sm:gap-x-4 gap-y-1.5">
+
+      <!-- Navegación (fila 2 en celular) -->
+      <div id="navGroup" class="order-4 sm:order-1 flex items-center gap-1 shrink-0">
           <button id="prevBtn" title="Anterior" class="p-2 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-darkHover transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
           </button>
@@ -98,30 +122,32 @@
           </button>
         </div>
 
-        <h1 id="currentRangeLabel" class="text-base sm:text-lg font-medium tracking-tight capitalize truncate">
+      <!-- Título del mes/año -->
+      <h1 id="currentRangeLabel" class="order-1 sm:order-2 flex-1 sm:flex-none min-w-0 text-base sm:text-lg font-medium tracking-tight capitalize truncate">
           <!-- Se llena dinámicamente -->
         </h1>
-      </div>
 
-      <!-- Derecha: Selector de vista, Exportar/Importar, Nuevo Evento, Tema -->
-      <div class="flex items-center gap-1.5 sm:gap-2.5">
-        
-        <!-- Interruptor Vista Mensual / Semanal -->
-        <div class="inline-flex p-0.5 rounded-lg bg-neutral-100 dark:bg-darkCard border border-neutral-200/60 dark:border-darkBorder">
-          <button data-view="month" title="Mes (2)" class="px-2.5 sm:px-3 py-1 text-xs font-medium rounded-md transition">
+      <!-- Salto de fila solo en celular -->
+      <div class="order-3 basis-full h-0 sm:hidden"></div>
+
+      <!-- Vistas -->
+      <div class="order-5 sm:order-3 ml-auto inline-flex p-0.5 rounded-lg bg-neutral-100 dark:bg-darkCard border border-neutral-200/60 dark:border-darkBorder">
+          <button data-view="month" title="Mes (2)" class="px-2.5 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">
             Mes
           </button>
-          <button data-view="week" title="Semana (1)" class="px-2.5 sm:px-3 py-1 text-xs font-medium rounded-md transition">
+          <button data-view="week" title="Semana (1)" class="px-2.5 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">
             Semana
           </button>
-          <button data-view="year" title="Año (3)" class="px-2.5 sm:px-3 py-1 text-xs font-medium rounded-md transition">
+          <button data-view="year" title="Año (3)" class="px-2.5 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">
             Año
           </button>
-          <button data-view="tasks" title="Tareas (4)" class="px-2.5 sm:px-3 py-1 text-xs font-medium rounded-md transition">
+          <button data-view="tasks" title="Tareas (4)" class="px-2.5 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">
             Tareas
           </button>
         </div>
 
+      <!-- Acciones: datos, nuevo, sincronizar, tema -->
+      <div class="order-2 sm:order-4 flex items-center gap-1.5 sm:gap-2.5 shrink-0">
         <!-- Menú Exportar / Importar -->
         <div class="relative" id="dataMenuWrapper">
           <button id="dataMenuBtn" title="Exportar o importar datos" class="p-2 sm:px-3 sm:py-1.5 rounded-lg border border-neutral-200 dark:border-darkBorder text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-1.5 transition">
@@ -173,7 +199,7 @@
 
   <!-- Filtros por categoría + atajos -->
   <div class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 pt-3 pb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[11px] text-neutral-500 dark:text-neutral-400">
-    <div class="flex flex-wrap items-center gap-1" id="filterBar">
+    <div class="flex items-center gap-1" id="filterBar">
       <button type="button" data-filter="psi" class="filter-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent hover:bg-neutral-100 dark:hover:bg-darkHover transition"><span class="w-2.5 h-2.5 rounded-full" style="background:#8B5CF6"></span>Psicología</button>
       <button type="button" data-filter="der" class="filter-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent hover:bg-neutral-100 dark:hover:bg-darkHover transition"><span class="w-2.5 h-2.5 rounded-full" style="background:#2563EB"></span>Derecho</button>
       <button type="button" data-filter="lec" class="filter-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent hover:bg-neutral-100 dark:hover:bg-darkHover transition"><span class="w-2.5 h-2.5 rounded-full" style="background:#10B981"></span>Lecturas</button>
@@ -199,7 +225,7 @@
       <div class="px-5 py-4 border-b border-neutral-100 dark:border-darkBorder flex items-center justify-between gap-3">
         <div class="min-w-0">
           <p class="text-[11px] uppercase tracking-wider text-neutral-400 dark:text-neutral-500 font-medium">Agenda del día</p>
-          <h2 id="dayAgendaTitle" class="text-base font-semibold capitalize mt-0.5 truncate"></h2>
+          <h2 id="dayAgendaTitle" class="text-sm sm:text-base font-semibold first-letter:uppercase leading-snug mt-0.5"></h2>
         </div>
         <button id="dayAgendaAddBtn" class="shrink-0 px-3 py-1.5 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-black text-xs font-medium hover:opacity-90 flex items-center gap-1 transition">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
@@ -214,7 +240,7 @@
   <!-- MODAL 1: CREAR / EDITAR EVENTO (Con selector HEX)         -->
   <!-- ========================================================= -->
   <div id="eventModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 dark:bg-black/70 backdrop-blur-xs">
-    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder shadow-xl overflow-hidden transform transition-all">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder shadow-xl max-h-[92dvh] overflow-y-auto transform transition-all">
       <div class="px-5 py-4 border-b border-neutral-100 dark:border-darkBorder flex items-center justify-between">
         <h2 id="eventModalTitle" class="text-sm font-semibold tracking-tight">Nuevo evento</h2>
         <button id="closeEventModalBtn" class="p-1 rounded-lg text-neutral-400 hover:text-neutral-800 dark:hover:text-white transition">
@@ -264,7 +290,7 @@
         <!-- Color personalizado con código HEX -->
         <div>
           <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Color personalizado (HEX)</label>
-          <div class="flex items-center gap-2.5">
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
             <!-- Selector visual nativo -->
             <input type="color" id="eventColorPicker" value="#2563eb" class="w-9 h-9 rounded-lg cursor-pointer shrink-0 border border-neutral-200 dark:border-darkBorder" />
             
@@ -275,15 +301,15 @@
             </div>
 
             <!-- Muestras rápidas minimalistas -->
-            <div class="flex items-center gap-1.5" id="colorSwatches">
-              <button type="button" data-hex="#2563EB" class="w-5 h-5 rounded-full bg-[#2563EB] hover:scale-110 transition" title="Derecho (#2563EB)"></button>
-              <button type="button" data-hex="#10B981" class="w-5 h-5 rounded-full bg-[#10B981] hover:scale-110 transition" title="Lecturas personales (#10B981)"></button>
-              <button type="button" data-hex="#F97316" class="w-5 h-5 rounded-full bg-[#F97316] hover:scale-110 transition" title="Ejercicio (#F97316)"></button>
-              <button type="button" data-hex="#EAB308" class="w-5 h-5 rounded-full bg-[#EAB308] hover:scale-110 transition" title="Inglés (#EAB308)"></button>
-              <button type="button" data-hex="#EF4444" class="w-5 h-5 rounded-full bg-[#EF4444] hover:scale-110 transition" title="#EF4444"></button>
-              <button type="button" data-hex="#8B5CF6" class="w-5 h-5 rounded-full bg-[#8B5CF6] hover:scale-110 transition" title="Psicología (#8B5CF6)"></button>
-              <button type="button" data-hex="#64748B" class="w-5 h-5 rounded-full bg-[#64748B] hover:scale-110 transition" title="Planificación (#64748B)"></button>
-              <button type="button" data-hex="#EC4899" class="w-5 h-5 rounded-full bg-[#EC4899] hover:scale-110 transition" title="Producción (#EC4899)"></button>
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto" id="colorSwatches">
+              <button type="button" data-hex="#2563EB" class="w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-[#2563EB] hover:scale-110 transition" title="Derecho (#2563EB)"></button>
+              <button type="button" data-hex="#10B981" class="w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-[#10B981] hover:scale-110 transition" title="Lecturas personales (#10B981)"></button>
+              <button type="button" data-hex="#F97316" class="w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-[#F97316] hover:scale-110 transition" title="Ejercicio (#F97316)"></button>
+              <button type="button" data-hex="#EAB308" class="w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-[#EAB308] hover:scale-110 transition" title="Inglés (#EAB308)"></button>
+              <button type="button" data-hex="#EF4444" class="w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-[#EF4444] hover:scale-110 transition" title="#EF4444"></button>
+              <button type="button" data-hex="#8B5CF6" class="w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-[#8B5CF6] hover:scale-110 transition" title="Psicología (#8B5CF6)"></button>
+              <button type="button" data-hex="#64748B" class="w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-[#64748B] hover:scale-110 transition" title="Planificación (#64748B)"></button>
+              <button type="button" data-hex="#EC4899" class="w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-[#EC4899] hover:scale-110 transition" title="Producción (#EC4899)"></button>
             </div>
           </div>
         </div>
@@ -315,7 +341,7 @@
 
   <!-- MODAL: CREAR / EDITAR TAREA -->
   <div id="taskModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 dark:bg-black/70 backdrop-blur-xs">
-    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder shadow-xl overflow-hidden">
+    <div class="w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-2xl bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder shadow-xl">
       <div class="px-5 py-4 border-b border-neutral-100 dark:border-darkBorder flex items-center justify-between">
         <h2 id="taskModalTitle" class="text-sm font-semibold tracking-tight">Nueva tarea</h2>
         <button id="closeTaskModalBtn" type="button" class="p-1 rounded-lg text-neutral-400 hover:text-neutral-800 dark:hover:text-white transition">
@@ -393,7 +419,7 @@
   </div>
 
   <!-- Notificación Toast discreta -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+  <div id="toast" style="bottom:max(1.25rem, env(safe-area-inset-bottom))" class="fixed right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
     <div id="toastMessage" class="px-4 py-2.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-black text-xs font-medium shadow-lg">
       Acción completada
     </div>
@@ -761,16 +787,16 @@
 
           html += `
             <div data-date="${dateStr}"
-              class="day-cell group min-h-[104px] sm:min-h-[124px] p-1.5 sm:p-2.5 flex flex-col cursor-pointer transition-colors hover:bg-neutral-50/90 dark:hover:bg-darkHover/60 ${!isCurrentMonth ? 'opacity-40' : ''} ${dateStr === state.selectedAgendaDateStr ? 'bg-neutral-100/80 dark:bg-darkHover/70' : ''}">
+              class="day-cell group min-h-[58px] sm:min-h-[124px] p-1 sm:p-2.5 flex flex-col cursor-pointer transition-colors hover:bg-neutral-50/90 dark:hover:bg-darkHover/60 ${!isCurrentMonth ? 'opacity-40' : ''} ${dateStr === state.selectedAgendaDateStr ? 'bg-neutral-100/80 dark:bg-darkHover/70' : ''}">
               
-              <div class="flex items-start justify-between mb-1.5">
-                <span class="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-full text-[1.25rem] sm:text-[1.4rem] leading-none tracking-tight ${numberColorClass}">
+              <div class="flex items-start justify-center sm:justify-between mb-0.5 sm:mb-1.5">
+                <span class="w-7 h-7 sm:w-9 sm:h-9 flex items-center justify-center rounded-full text-[1rem] sm:text-[1.4rem] leading-none tracking-tight ${numberColorClass}">
                   ${cellDate.getDate()}
                 </span>
                 
               </div>
 
-              <div class="space-y-1 overflow-y-auto max-h-[76px] pr-0.5">
+              <div class="hidden sm:block space-y-1 overflow-y-auto max-h-[76px] pr-0.5">
                 ${dayEvents.slice(0, 3).map(ev => `
                   <div data-event-id="${ev.id}"
                     class="event-chip ${ev.done ? 'opacity-50 line-through' : ''} px-1.5 py-0.5 rounded-md text-[11px] leading-tight truncate flex items-center gap-1.5 bg-neutral-100/90 dark:bg-darkBg border border-neutral-200/50 dark:border-darkBorder hover:border-neutral-400 dark:hover:border-neutral-600 transition"
@@ -786,6 +812,9 @@
                     +${dayEvents.length - 3} más
                   </div>
                 ` : ''}
+              </div>
+              <div class="sm:hidden flex flex-wrap justify-center content-start gap-0.5 px-0.5">
+                ${dayEvents.slice(0, 6).map(ev => `<span class="w-1.5 h-1.5 rounded-full" style="background-color: ${evColor(ev)}"></span>`).join('')}
               </div>
             </div>
           `;
@@ -960,11 +989,14 @@
               </div>
             </div>
 
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" data-agenda-edit="${ev.id}" title="Editar" class="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-200/60 dark:hover:text-white dark:hover:bg-darkHover transition">
+            <div class="flex items-center gap-0.5 sm:gap-1 shrink-0">
+              <button type="button" data-agenda-done="${ev.id}" title="${ev.done ? 'Marcar como pendiente' : 'Marcar como hecho'}" class="p-2 sm:p-1.5 rounded-lg ${ev.done ? 'text-emerald-600 dark:text-emerald-400' : 'text-neutral-500'} hover:bg-neutral-200/60 dark:hover:bg-darkHover transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              </button>
+              <button type="button" data-agenda-edit="${ev.id}" title="Editar" class="p-2 sm:p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-200/60 dark:hover:text-white dark:hover:bg-darkHover transition">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
               </button>
-              <button type="button" data-agenda-delete="${ev.id}" title="Eliminar" class="p-1.5 rounded-lg text-neutral-500 hover:text-red-600 hover:bg-red-50 dark:hover:text-red-400 dark:hover:bg-red-950/30 transition">
+              <button type="button" data-agenda-delete="${ev.id}" title="Eliminar" class="p-2 sm:p-1.5 rounded-lg text-neutral-500 hover:text-red-600 hover:bg-red-50 dark:hover:text-red-400 dark:hover:bg-red-950/30 transition">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
               </button>
             </div>
@@ -974,6 +1006,13 @@
 
       // Acciones dentro del modal de agenda del día
       dayAgendaList.addEventListener('click', (e) => {
+        const doneBtn = e.target.closest('[data-agenda-done]');
+        if (doneBtn) {
+          const ev = state.events.find(item => item.id === doneBtn.dataset.agendaDone);
+          if (ev) { ev.done = !ev.done; saveEvents(); render(); }
+          return;
+        }
+
         const editBtn = e.target.closest('[data-agenda-edit]');
         if (editBtn) {
           const ev = state.events.find(item => item.id === editBtn.dataset.agendaEdit);
@@ -1392,11 +1431,11 @@
         const visible = visibleTasks();
         const canDelete = lists.length > 2;
         calendarContainer.innerHTML = `
-          <div class="flex flex-1 min-h-[520px] overflow-x-auto divide-x divide-neutral-100 dark:divide-darkBorder">
+          <div class="flex flex-1 min-h-[520px] overflow-x-auto snap-x snap-mandatory sm:snap-none divide-x divide-neutral-100 dark:divide-darkBorder">
             ${lists.map(col => {
               const items = visible.filter(t => t.status === col.key);
               return `
-              <div data-task-col="${col.key}" class="group flex flex-col gap-2.5 p-3 flex-1 min-w-[260px] transition-colors">
+              <div data-task-col="${col.key}" class="group flex flex-col gap-2.5 p-3 flex-1 min-w-[82vw] sm:min-w-[260px] snap-start transition-colors">
                 <div class="flex items-center gap-2 px-1 pt-1">
                   <input type="text" data-list-name="${col.key}" value="${escapeAttr(col.label)}" maxlength="40"
                     class="flex-1 min-w-0 bg-transparent text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 focus:text-neutral-900 dark:focus:text-white rounded-md px-1.5 py-0.5 border border-transparent hover:border-neutral-200 dark:hover:border-darkBorder focus:border-neutral-400 dark:focus:border-neutral-500 focus:outline-none transition" />
@@ -1945,6 +1984,19 @@
       $('syncForm').addEventListener('submit', (e) => e.preventDefault());
     }
     refreshStatus();
+  </script>
+
+  <script>
+    // Color de la barra del sistema según el tema + registro del service worker (instalable / sin internet)
+    (function () {
+      var m = document.querySelector('meta[name="theme-color"]');
+      function upd() { m.setAttribute('content', document.documentElement.classList.contains('dark') ? '#0d0d0d' : '#ffffff'); }
+      new MutationObserver(upd).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+      upd();
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+      }
+    })();
   </script>
 </body>
 </html>
