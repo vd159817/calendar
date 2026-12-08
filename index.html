@@ -1589,6 +1589,19 @@
                 saveGoals();
               }
             }
+            // Tareas con "listName": se colocan en la lista con ese nombre (se crea si no existe)
+            const plain = x => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+            let movedByName = false;
+            tasks.forEach(t => {
+              if (!t.listName) return;
+              const want = plain(t.listName);
+              let l = lists.find(x => plain(x.label) === want) || lists.find(x => plain(x.label).split(' ')[0] === want.split(' ')[0]);
+              if (!l) { l = { key: 'l' + Date.now().toString(36) + lists.length, label: String(t.listName).slice(0, 40) }; lists.push(l); saveLists(); }
+              t.status = l.key;
+              delete t.listName;
+              movedByName = true;
+            });
+            if (movedByName) saveTasks();
             saveEvents();
             render();
             const parts = [];
@@ -1756,7 +1769,7 @@
         calendarContainer.innerHTML = `
           <div data-board class="flex items-start gap-3 p-3 overflow-x-auto">
             ${lists.map(l => `
-              <section class="flex-1 min-w-[260px] max-w-[420px] flex flex-col rounded-xl border border-neutral-200/80 dark:border-darkBorder">
+              <section data-drop="${l.key}" class="flex-1 min-w-[260px] max-w-[420px] flex flex-col rounded-xl border border-neutral-200/80 dark:border-darkBorder">
                 <div class="flex items-center gap-2 px-3 pt-3">
                   <h3 class="flex-1 min-w-0 truncate text-sm font-semibold">${escapeHtml(l.label)}</h3>
                   <button type="button" data-list-rename="${l.key}" title="Renombrar lista" class="text-neutral-400 hover:text-neutral-900 dark:hover:text-white">✎</button>
@@ -1766,7 +1779,7 @@
                   <input type="text" data-task-add="${l.key}" placeholder="+ Nueva tarea" class="w-full px-3 py-2 rounded-xl text-sm bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none" />
                 </div>
                 <div data-col="${l.key}" class="flex flex-col gap-2 p-3 overflow-y-auto min-h-[360px] max-h-[calc(100vh-17rem)]">
-                  ${pendingFirst(tasks.filter(t => t.status === l.key)).map(taskCardHtml).join('')}
+                  ${pendingFirst(tasks.filter(t => t.status === l.key)).map(t => taskCardHtml(t).replace('data-task-id=', 'draggable="true" data-task-id=')).join('')}
                 </div>
               </section>`).join('')}
             <button type="button" data-list-new class="shrink-0 px-4 py-3 rounded-xl border border-dashed border-neutral-300 dark:border-darkBorder text-xs text-neutral-500">+ Nueva lista</button>
@@ -1796,6 +1809,31 @@
             ${ordered.map(taskCardHtml).join('')}
           </div>`;
       }
+
+      // Arrastrar una tarea a otra lista
+      let dragId = null;
+      calendarContainer.addEventListener('dragstart', (e) => {
+        const card = e.target.closest && e.target.closest('[data-task-id]');
+        if (!card) return;
+        dragId = card.dataset.taskId;
+        e.dataTransfer.setData('text/plain', dragId);
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      calendarContainer.addEventListener('dragend', () => { dragId = null; });
+      calendarContainer.addEventListener('dragover', (e) => {
+        if (dragId && e.target.closest('[data-drop]')) e.preventDefault();
+      });
+      calendarContainer.addEventListener('drop', (e) => {
+        const col = e.target.closest('[data-drop]');
+        if (!dragId || !col) return;
+        e.preventDefault();
+        const t = tasks.find(x => x.id === dragId);
+        dragId = null;
+        if (!t || t.status === col.dataset.drop) return;
+        t.status = col.dataset.drop;
+        tasks = tasks.filter(x => x.id !== t.id).concat(t);
+        saveTasks(); render();
+      });
 
       let undoData = null, undoTimer = null;
       function deleteTaskWithUndo(id) {
@@ -2080,6 +2118,17 @@
       });
 
       desktopMQ.addEventListener('change', () => render());
+
+      // Ctrl+Shift+S exporta el respaldo JSON · Ctrl+Shift+D lo importa (⌘ en Mac)
+      window.addEventListener('keydown', (e) => {
+        if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || e.altKey) return;
+        const k = e.key.toLowerCase();
+        if (k !== 's' && k !== 'd') return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.repeat) return;
+        if (k === 's') exportJsonBtn.click(); else importJsonInput.click();
+      }, true);
 
       // --- PANTALLA COMPLETA ---
       document.getElementById('fullscreenBtn').addEventListener('click', () => {
