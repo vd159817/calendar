@@ -98,6 +98,23 @@
     }
     .task-card { touch-action: manipulation; user-select: none; }
 
+    /* Botones de seguimiento: hecho, no hecho, pasar al día siguiente */
+    .act { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:8px; color:#8a8a8a; flex-shrink:0; }
+    .act:hover { background:rgba(120,120,120,0.16); }
+    .act svg { width:14px; height:14px; }
+    .act-done.is-on { color:#059669; background:rgba(16,185,129,0.15); }
+    .act-missed.is-on { color:#dc2626; background:rgba(239,68,68,0.14); }
+    .acts { display:inline-flex; gap:2px; flex-shrink:0; }
+    .acts-sm .act { width:22px; height:22px; border-radius:6px; }
+    .acts-sm .act svg { width:12px; height:12px; }
+    .is-deadline .act { color:#fff; }
+    .is-deadline .act.is-on { background:rgba(255,255,255,0.28); }
+    /* En el mes (con mouse) aparecen al pasar sobre el evento */
+    .chip-acts { display:none; margin-left:auto; }
+    .chip-acts .act { width:16px; height:16px; border-radius:4px; }
+    .chip-acts .act svg { width:11px; height:11px; }
+    @media (hover:hover) { .event-chip:hover .chip-acts { display:inline-flex; } }
+
     /* Input color nativo limpio */
     input[type="color"] {
       -webkit-appearance: none;
@@ -210,6 +227,7 @@
     </div>
     <div class="flex items-center gap-3 text-neutral-400 dark:text-neutral-500">
       <span id="eventCounterLabel">0 eventos</span>
+      <button type="button" id="statsBtn" class="px-2.5 py-1 rounded-full border border-neutral-200 dark:border-darkBorder text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-darkHover transition">Resumen semanal</button>
     </div>
   </div>
 
@@ -441,9 +459,22 @@
     </div>
   </div>
 
+  <!-- MODAL: RESUMEN SEMANAL -->
+  <div id="statsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 dark:bg-black/70 backdrop-blur-xs">
+    <div class="w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-2xl bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder shadow-xl">
+      <div class="px-5 py-4 border-b border-neutral-100 dark:border-darkBorder flex items-center gap-2">
+        <button type="button" data-stats="prev" title="Semana anterior" class="act">‹</button>
+        <h2 id="statsTitle" class="flex-1 text-center text-sm font-semibold tracking-tight"></h2>
+        <button type="button" data-stats="next" title="Semana siguiente" class="act">›</button>
+        <button type="button" data-stats="close" title="Cerrar" class="act">✕</button>
+      </div>
+      <div id="statsBody" class="p-5 text-xs space-y-4"></div>
+    </div>
+  </div>
+
   <div id="rotView" class="hidden bg-white dark:bg-darkBg flex flex-col"></div>
   <div id="undoBar" class="hidden fixed left-1/2 -translate-x-1/2 z-50 items-center gap-4 px-4 py-2.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-black text-xs font-medium shadow-lg whitespace-nowrap" style="bottom:max(1.25rem, env(safe-area-inset-bottom))">
-    <span>Tarea borrada</span><button type="button" id="undoBtn" class="underline font-semibold">Deshacer</button>
+    <span id="undoText"></span><button type="button" id="undoBtn" class="underline font-semibold">Deshacer</button>
   </div>
 
   <!-- Notificación Toast discreta -->
@@ -1006,12 +1037,13 @@
               <div class="hidden sm:block space-y-1 overflow-y-auto max-h-[76px] pr-0.5">
                 ${dayEvents.slice(0, 3).map(ev => `
                   <div data-event-id="${ev.id}"
-                    class="event-chip ${deadlineClass(ev)} ${ev.done ? 'opacity-50 line-through' : ''} px-1.5 py-0.5 rounded-md text-[11px] leading-tight truncate flex items-center gap-1.5 bg-neutral-100/90 dark:bg-darkBg border border-neutral-200/50 dark:border-darkBorder hover:border-neutral-400 dark:hover:border-neutral-600 transition"
+                    class="event-chip ${deadlineClass(ev)} ${stateClass(ev)} px-1.5 py-0.5 rounded-md text-[11px] leading-tight truncate flex items-center gap-1.5 bg-neutral-100/90 dark:bg-darkBg border border-neutral-200/50 dark:border-darkBorder hover:border-neutral-400 dark:hover:border-neutral-600 transition"
                     title="${escapeHtml(ev.title)}">
                     <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${evColor(ev)}"></span>
                     <span class="truncate font-medium text-neutral-800 dark:text-neutral-200">
-                      ${!ev.allDay && ev.startTime ? `<span class="text-neutral-400 dark:text-neutral-500 font-normal mr-0.5">${ev.startTime}</span>` : ''}${escapeHtml(ev.title)}
+                      ${!ev.allDay && ev.startTime ? `<span class="text-neutral-400 dark:text-neutral-500 font-normal mr-0.5">${ev.startTime}</span>` : ''}${markHtml(ev)}${escapeHtml(ev.title)}
                     </span>
+                    ${actsHtml(ev, 'event', 'chip-acts')}
                   </div>
                 `).join('')}
                 ${dayEvents.length > 3 ? `
@@ -1039,8 +1071,8 @@
       }
 
       function briefEventHtml(ev) {
-        return `<div data-event-id="${ev.id}" class="event-chip brief-ev ${deadlineClass(ev)} ${ev.done ? 'opacity-50 line-through' : ''} flex items-center gap-1.5 px-1.5 py-0.5 rounded-md text-xs min-w-0">
-          <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${evColor(ev)}"></span><span class="truncate">${escapeHtml(ev.title)}</span></div>`;
+        return `<div data-event-id="${ev.id}" class="event-chip brief-ev ${deadlineClass(ev)} flex items-center gap-1.5 px-1.5 py-0.5 rounded-md text-xs min-w-0">
+          <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${evColor(ev)}"></span><span class="flex-1 truncate ${stateClass(ev)}">${markHtml(ev)}${escapeHtml(ev.title)}</span>${actsHtml(ev, 'event', 'acts-sm')}</div>`;
       }
       function weekDays() {
         const monday = getMondayOfWeek(state.currentDate);
@@ -1073,7 +1105,7 @@
             <div data-date="${toDateStr(d)}" class="day-cell flex flex-col min-h-0 min-w-0 p-1 cursor-pointer">
               <div class="flex items-center justify-center gap-1 pb-1">${dayHeadHtml(d, i)}</div>
               <div class="flex-1 overflow-y-auto space-y-1">${getEventsForDate(toDateStr(d)).map(ev => `
-                <div data-event-id="${ev.id}" class="event-chip ${deadlineClass(ev)} ${ev.done ? 'opacity-50 line-through' : ''} p-1 rounded-md bg-neutral-100 dark:bg-darkCard text-[10px] leading-tight break-words" style="border-left:3px solid ${evColor(ev)}">${escapeHtml(ev.title)}</div>`).join('')}
+                <div data-event-id="${ev.id}" class="event-chip ${deadlineClass(ev)} p-1 rounded-md bg-neutral-100 dark:bg-darkCard text-[10px] leading-tight break-words" style="border-left:3px solid ${evColor(ev)}"><div class="${stateClass(ev)}">${markHtml(ev)}${escapeHtml(ev.title)}</div>${actsHtml(ev, 'event', 'acts-sm')}</div>`).join('')}
               </div>
             </div>`).join('') + '</div>';
       }
@@ -1175,19 +1207,20 @@
                   </div>
                 ` : dayEvents.map(ev => `
                   <div data-event-id="${ev.id}"
-                    class="event-chip ${deadlineClass(ev)} ${ev.done ? 'opacity-50 line-through' : ''} p-2.5 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200/70 dark:border-darkBorder hover:border-neutral-400 dark:hover:border-neutral-600 transition shadow-2xs"
+                    class="event-chip ${deadlineClass(ev)} p-2.5 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200/70 dark:border-darkBorder hover:border-neutral-400 dark:hover:border-neutral-600 transition shadow-2xs"
                     style="border-left: 3px solid ${evColor(ev)}">
                     <div class="text-[10px] font-medium text-neutral-400 dark:text-neutral-500 mb-0.5">
                       ${ev.allDay ? 'Todo el día' : `${ev.startTime || ''}${ev.endTime ? ' – ' + ev.endTime : ''}`}
                     </div>
-                    <div class="text-xs font-medium text-neutral-900 dark:text-neutral-100 leading-snug">
-                      ${escapeHtml(ev.title)}
+                    <div class="text-xs font-medium text-neutral-900 dark:text-neutral-100 leading-snug ${stateClass(ev)}">
+                      ${markHtml(ev)}${escapeHtml(ev.title)}
                     </div>
                     ${ev.notes ? `
                       <p class="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1 line-clamp-2">
                         ${escapeHtml(ev.notes)}
                       </p>
                     ` : ''}
+                    <div class="mt-1.5">${actsHtml(ev, 'event', 'acts-sm')}</div>
                   </div>
                 `).join('')}
               </div>
@@ -1269,12 +1302,12 @@
         }
 
         dayAgendaList.innerHTML = events.map(ev => `
-          <div data-agenda-card="${ev.id}" class="select-none p-3.5 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200/80 dark:border-darkBorder flex items-start justify-between gap-3 transition-opacity ${ev.done ? 'opacity-50' : ''}">
+          <div data-agenda-card="${ev.id}" class="select-none p-3.5 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200/80 dark:border-darkBorder transition-opacity ${ev.done || ev.missed ? 'opacity-60' : ''}">
             <div class="flex items-start gap-3 min-w-0">
               <span class="w-3 h-3 rounded-full mt-1 shrink-0" style="background-color: ${evColor(ev)}"></span>
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-xs font-semibold text-neutral-900 dark:text-white ${ev.done ? 'line-through' : ''}">${escapeHtml(ev.title)}</span>
+                  <span class="text-xs font-semibold text-neutral-900 dark:text-white ${ev.done ? 'line-through' : ''}">${markHtml(ev)}${escapeHtml(ev.title)}</span>
                   <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-neutral-200/70 dark:bg-darkCard text-neutral-600 dark:text-neutral-400">
                     ${ev.allDay ? 'Todo el día' : `${ev.startTime || '--:--'}${ev.endTime ? ' - ' + ev.endTime : ''}`}
                   </span>
@@ -1283,16 +1316,16 @@
               </div>
             </div>
 
-            <div class="flex items-center gap-0.5 sm:gap-1 shrink-0">
-              <button type="button" data-agenda-done="${ev.id}" title="${ev.done ? 'Marcar como pendiente' : 'Marcar como hecho'}" class="p-2 sm:p-1.5 rounded-lg ${ev.done ? 'text-emerald-600 dark:text-emerald-400' : 'text-neutral-500'} hover:bg-neutral-200/60 dark:hover:bg-darkHover transition">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-              </button>
+            <div class="mt-2 flex items-center justify-between gap-2">
+              ${actsHtml(ev, 'event')}
+              <div class="flex items-center gap-0.5">
               <button type="button" data-agenda-edit="${ev.id}" title="Editar" class="p-2 sm:p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-200/60 dark:hover:text-white dark:hover:bg-darkHover transition">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
               </button>
               <button type="button" data-agenda-delete="${ev.id}" title="Eliminar" class="p-2 sm:p-1.5 rounded-lg text-neutral-500 hover:text-red-600 hover:bg-red-50 dark:hover:text-red-400 dark:hover:bg-red-950/30 transition">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
               </button>
+              </div>
             </div>
           </div>
         `).join('');
@@ -1300,13 +1333,6 @@
 
       // Acciones dentro del modal de agenda del día
       dayAgendaList.addEventListener('click', (e) => {
-        const doneBtn = e.target.closest('[data-agenda-done]');
-        if (doneBtn) {
-          const ev = state.events.find(item => item.id === doneBtn.dataset.agendaDone);
-          if (ev) { ev.done = !ev.done; saveEvents(); render(); }
-          return;
-        }
-
         const editBtn = e.target.closest('[data-agenda-edit]');
         if (editBtn) {
           const ev = state.events.find(item => item.id === editBtn.dataset.agendaEdit);
@@ -1427,6 +1453,7 @@
         const id = eventIdInput.value;
 
         const payload = {
+          ...(state.events.find(i => i.id === id) || {}),
           id: id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
           title,
           date: eventDateInput.value,
@@ -1498,7 +1525,8 @@
           tasks,
           goals,
           lists,
-          cats: customCats
+          cats: customCats,
+          log
         };
         const filename = `calendario-respaldo-${toDateStr(new Date())}.json`;
         triggerDownload(JSON.stringify(exportData, null, 2), filename, 'application/json');
@@ -1507,12 +1535,15 @@
       });
 
       exportCsvBtn.addEventListener('click', () => {
-        const headers = ['ID', 'Fecha', 'Todo el dia', 'Hecho', 'Hora Inicio', 'Hora Fin', 'Titulo', 'Color HEX', 'Notas'];
+        const headers = ['ID', 'Fecha', 'Todo el dia', 'Hecho', 'No hecho', 'Veces pasado', 'Fecha original', 'Hora Inicio', 'Hora Fin', 'Titulo', 'Color HEX', 'Notas'];
         const rows = state.events.map(ev => [
           ev.id,
           ev.date,
           ev.allDay ? 'Sí' : 'No',
           ev.done ? 'Sí' : 'No',
+          ev.missed ? 'Sí' : 'No',
+          ev.moves || 0,
+          ev.origDate || '',
           ev.startTime || '',
           ev.endTime || '',
           `"${(ev.title || '').replace(/"/g, '""')}"`,
@@ -1557,7 +1588,10 @@
                   startTime: item.startTime || '',
                   endTime: item.endTime || '',
                   color: normalizeHex(item.color || '') || '#2563EB',
-                  notes: item.notes ? String(item.notes) : ''
+                  notes: item.notes ? String(item.notes) : '',
+                  ...(item.missed ? { missed: true } : {}),
+                  ...(item.moves ? { moves: Number(item.moves) || 0 } : {}),
+                  ...(item.origDate ? { origDate: String(item.origDate) } : {})
                 });
                 addedCount++;
               }
@@ -1576,6 +1610,10 @@
               if (Array.isArray(parsed.lists) && parsed.lists.length >= 1) {
                 lists = parsed.lists;
                 saveLists();
+              }
+              if (Array.isArray(parsed.log)) {
+                log = mergeLog(log, parsed.log);
+                saveLog();
               }
               if (Array.isArray(parsed.cats)) {
                 const cm = new Map(customCats.map(c => [c.key, c]));
@@ -1701,6 +1739,8 @@
       let activeList = localStorage.getItem('cal_active_list') || '';
       let tasks = [];
       let goals = {}; // { 'YYYY-MM': [{ id, text, done }] }
+      const STORAGE_LOG_KEY = 'minimal_calendar_log_v1';
+      let log = []; // seguimiento: [{ id, item, kind, title, date, status, to, at }]
 
       function newId() { return crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()); }
       function evColor(ev) { return ev.done ? '#9CA3AF' : (ev.color || '#2563EB'); }
@@ -1744,14 +1784,13 @@
         const overdue = t.due && !done && t.due < toDateStr(new Date());
         const due = t.due ? parseDateStr(t.due) : null;
         return `
-          <div data-task-id="${t.id}" class="task-card p-3 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200/80 dark:border-darkBorder ${done ? 'opacity-60' : ''}">
+          <div data-task-id="${t.id}" class="task-card p-3 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200/80 dark:border-darkBorder ${done || t.missed ? 'opacity-60' : ''}">
             <div class="flex items-start gap-3">
-              <button type="button" data-task-toggle="${t.id}" title="${done ? 'Marcar como pendiente' : 'Marcar como hecha'}"
-                class="mt-0.5 w-5 h-5 rounded-full border shrink-0 flex items-center justify-center ${done ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-black dark:border-white' : 'border-neutral-300 dark:border-neutral-600'}">${done ? '✓' : ''}</button>
               <div class="min-w-0 flex-1">
-                <p class="text-sm leading-snug ${done ? 'line-through text-neutral-400' : ''}">${escapeHtml(t.title)}</p>
+                <p class="text-sm leading-snug ${done ? 'line-through text-neutral-400' : ''}">${markHtml(t)}${escapeHtml(t.title)}</p>
                 ${due ? `<p class="mt-1 text-[11px] ${overdue ? 'text-red-600 font-medium' : 'text-neutral-500'}">${due.getDate()} ${MONTHS_ES[due.getMonth()].slice(0, 3)}</p>` : ''}
                 ${t.notes ? `<p class="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1 line-clamp-2">${escapeHtml(t.notes)}</p>` : ''}
+                <div class="mt-1.5">${actsHtml(t, 'task')}</div>
               </div>
               <button type="button" data-task-edit="${t.id}" title="Editar" class="px-1.5 text-neutral-400">✎</button>
             </div>
@@ -1835,21 +1874,26 @@
         saveTasks(); render();
       });
 
-      let undoData = null, undoTimer = null;
-      function deleteTaskWithUndo(id) {
-        const index = tasks.findIndex(t => t.id === id);
-        if (index === -1) return;
-        undoData = { task: tasks[index], index };
-        tasks.splice(index, 1);
-        saveTasks(); render();
+      let undoAction = null, undoTimer = null;
+      function showUndo(message, action) {
+        undoAction = action;
+        document.getElementById('undoText').textContent = message;
         const bar = document.getElementById('undoBar');
         bar.classList.remove('hidden'); bar.classList.add('flex');
         clearTimeout(undoTimer);
         undoTimer = setTimeout(hideUndo, 5000);
       }
-      function hideUndo() { const bar = document.getElementById('undoBar'); bar.classList.add('hidden'); bar.classList.remove('flex'); undoData = null; }
+      function deleteTaskWithUndo(id) {
+        const index = tasks.findIndex(t => t.id === id);
+        if (index === -1) return;
+        const task = tasks[index];
+        tasks.splice(index, 1);
+        saveTasks(); render();
+        showUndo('Tarea borrada', () => { tasks.splice(index, 0, task); saveTasks(); render(); });
+      }
+      function hideUndo() { const bar = document.getElementById('undoBar'); bar.classList.add('hidden'); bar.classList.remove('flex'); undoAction = null; }
       document.getElementById('undoBtn').addEventListener('click', () => {
-        if (undoData) { tasks.splice(undoData.index, 0, undoData.task); saveTasks(); render(); }
+        if (undoAction) undoAction();
         hideUndo();
       });
       calendarContainer.addEventListener('dblclick', (e) => {
@@ -1911,16 +1955,6 @@
 
       // --- Interacciones de Tareas y Año ---
       calendarContainer.addEventListener('click', (e) => {
-        const toggle = e.target.closest('[data-task-toggle]');
-        if (toggle) {
-          const t = tasks.find(x => x.id === toggle.dataset.taskToggle);
-          if (t) {
-            t.done = !t.done;
-            tasks = tasks.filter(x => x.id !== t.id).concat(t);
-            saveTasks(); render();
-          }
-          return;
-        }
         const edit = e.target.closest('[data-task-edit]');
         if (edit) {
           const t = tasks.find(x => x.id === edit.dataset.taskEdit);
@@ -2051,6 +2085,7 @@
         if (!title) return;
         const id = taskIdInput.value;
         const payload = {
+          ...(tasks.find(x => x.id === id) || {}),
           id: id || newId(), title,
           status: taskStatusInput.value, cat: taskCatInput.value,
           due: taskDueInput.value, notes: taskNotesInput.value.trim(),
@@ -2077,11 +2112,7 @@
         if (e.target.closest('button')) return;
         const card = e.target.closest('[data-agenda-card]');
         if (!card) return;
-        const ev = state.events.find(x => x.id === card.dataset.agendaCard);
-        if (!ev) return;
-        ev.done = !ev.done;
-        saveEvents();
-        render();
+        setStatus('event', card.dataset.agendaCard, 'done');
       });
 
       // --- Teclado: 1 semana · 2 mes · 3 año · 4 tareas · flechas entre días ---
@@ -2090,7 +2121,7 @@
         if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
         const ae = document.activeElement;
         const typing = ae && (['INPUT', 'TEXTAREA', 'SELECT'].includes(ae.tagName) || ae.isContentEditable);
-        const modalOpen = !eventModal.classList.contains('hidden') || !taskModal.classList.contains('hidden');
+        const modalOpen = !eventModal.classList.contains('hidden') || !taskModal.classList.contains('hidden') || !statsModal.classList.contains('hidden');
         if (typing || modalOpen) return;
 
         if (e.key === 'Escape') return;
@@ -2153,7 +2184,7 @@
         let sent = {};
         try { sent = JSON.parse(localStorage.getItem('cal_notified')) || {}; } catch (e) {}
         if (sent.day !== today) sent = { day: today, ids: [] };
-        const pending = state.events.filter(ev => ev.date === today && !ev.done);
+        const pending = state.events.filter(ev => ev.date === today && !ev.done && !ev.missed);
         if (!sent.ids.includes('resumen') && pending.length) {
           const limits = pending.filter(isDeadline).map(ev => ev.title);
           sendNotice(`Hoy tienes ${pending.length} pendientes`, limits.length ? 'Fecha límite: ' + limits.join(', ') : pending.slice(0, 3).map(ev => ev.title).join(' · '), 'resumen');
@@ -2182,15 +2213,186 @@
       setTimeout(checkNotices, 3000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNotices(); });
 
+      // =========================================================
+      // SEGUIMIENTO: hecho · no hecho · pasado al día siguiente
+      // Un registro por actividad y por día; si cambias de opinión se actualiza.
+      // status: 'done' | 'missed' | 'moved' | '' (anulado)
+      // =========================================================
+      const ICONS = {
+        done: '<svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>',
+        missed: '<svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>',
+        move: '<svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>'
+      };
+      function actsHtml(item, kind, extra = '') {
+        const btn = (act, on, title) => `<button type="button" data-act="${act}" data-kind="${kind}" data-id="${escapeAttr(item.id)}" title="${title}" aria-label="${title}" class="act act-${act} ${on ? 'is-on' : ''}">${ICONS[act]}</button>`;
+        return `<span class="acts ${extra}">${btn('done', item.done, 'Hecho')}${btn('missed', item.missed, 'No hecho')}${btn('move', false, 'Pasar al día siguiente')}</span>`;
+      }
+      function stateClass(item) { return item.done ? 'opacity-50 line-through' : item.missed ? 'opacity-50' : ''; }
+      function markHtml(item) {
+        return (item.missed ? '<span class="mr-1">✕</span>' : '') +
+          (item.moves ? `<span class="mr-1 font-normal" title="Veces que se ha pasado de día">↷${Number(item.moves) || 0}</span>` : '');
+      }
+
+      function loadLog() {
+        try { log = JSON.parse(localStorage.getItem(STORAGE_LOG_KEY)) || []; } catch (e) { log = []; }
+        if (!Array.isArray(log)) log = [];
+      }
+      function saveLog() { try { localStorage.setItem(STORAGE_LOG_KEY, JSON.stringify(log)); notifySync('log'); } catch (e) { showToast('Error al guardar el registro'); } }
+      // Une dos registros: por cada actividad y día gana el cambio más reciente
+      function mergeLog(a, b) {
+        const m = new Map();
+        a.concat(b).forEach(r => {
+          if (!r || !r.id || !r.date) return;
+          const old = m.get(r.id);
+          if (!old || String(r.at) >= String(old.at)) m.set(r.id, r);
+        });
+        return Array.from(m.values()).sort((x, y) => String(x.id).localeCompare(String(y.id)));
+      }
+      function writeRecord(item, kind, date, status, to) {
+        const rec = { id: `${item.id}@${date}`, item: item.id, kind, title: item.title, date, status, at: new Date().toISOString() };
+        const color = kind === 'event' ? item.color : (CATS[item.cat] || {}).color;
+        if (color) rec.color = color;
+        if (to) rec.to = to;
+        log = mergeLog(log, [rec]);
+      }
+      function nextDay(dateStr) { const d = parseDateStr(dateStr); d.setDate(d.getDate() + 1); return toDateStr(d); }
+
+      function setStatus(kind, id, act) {
+        const find = () => (kind === 'event' ? state.events : tasks).find(x => x.id === id);
+        const item = find();
+        if (!item) return;
+        const today = toDateStr(new Date());
+        const date = kind === 'event' ? item.date : (item.due && item.due <= today ? item.due : today);
+        const persist = () => { if (kind === 'event') saveEvents(); else saveTasks(); saveLog(); render(); };
+
+        if (act === 'move') {
+          const before = { ...item };
+          const previous = log.find(r => r.id === `${id}@${date}`);
+          const from = kind === 'event' ? item.date : (item.due && item.due >= today ? item.due : today);
+          const to = nextDay(from);
+          writeRecord(item, kind, date, 'moved', to);
+          if (!item.origDate) item.origDate = date;
+          item.moves = (item.moves || 0) + 1;
+          item.done = false;
+          delete item.missed;
+          if (kind === 'event') item.date = to; else item.due = to;
+          persist();
+          const d = parseDateStr(to);
+          showUndo(`Pasada al ${DAYS_FULL_ES[d.getDay()]} ${d.getDate()}`, () => {
+            const list = kind === 'event' ? state.events : tasks;
+            const i = list.findIndex(x => x.id === id);
+            if (i === -1) return;
+            list[i] = before;
+            writeRecord(before, kind, date, previous ? previous.status : '', previous && previous.to);
+            persist();
+          });
+          return;
+        }
+
+        const on = !item[act];
+        item.done = act === 'done' && on;
+        if (act === 'missed' && on) item.missed = true; else delete item.missed;
+        writeRecord(item, kind, date, on ? act : '');
+        if (kind === 'task' && act === 'done') tasks = tasks.filter(x => x.id !== id).concat(item);
+        persist();
+      }
+
+      // Fase de captura: tocar un botón no abre el evento ni cambia de día
+      document.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-act]');
+        if (!b) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setStatus(b.dataset.kind, b.dataset.id, b.dataset.act);
+      }, true);
+
+      // --- RESUMEN SEMANAL ---
+      const statsModal = document.getElementById('statsModal');
+      let statsMonday = null;
+      function dayStats(dateStr) {
+        const items = new Map();
+        log.forEach(r => { if (r.date === dateStr && r.status) items.set(r.item, r.status); });
+        state.events.forEach(ev => {
+          if (ev.date !== dateStr) return;
+          if (ev.done) items.set(ev.id, 'done');
+          else if (ev.missed) items.set(ev.id, 'missed');
+          else if (categoryOf(ev) === 'fest') items.delete(ev.id); // cumpleaños y festivos no cuentan como pendientes
+          else items.set(ev.id, 'pending');
+        });
+        const c = { done: 0, moved: 0, missed: 0, pending: 0 };
+        items.forEach(v => { if (v in c) c[v]++; });
+        c.total = c.done + c.moved + c.missed + c.pending;
+        return c;
+      }
+      function renderStats() {
+        const today = toDateStr(new Date());
+        const days = [0, 1, 2, 3, 4, 5, 6].map(i => { const d = new Date(statsMonday); d.setDate(statsMonday.getDate() + i); return d; });
+        const rows = days.map((d, i) => ({ label: `${DAYS_SHORT_ES[i]} ${d.getDate()}`, date: toDateStr(d), ...dayStats(toDateStr(d)) }));
+        const first = days[0], last = days[6];
+        document.getElementById('statsTitle').textContent = `${first.getDate()} ${MONTHS_ES[first.getMonth()].slice(0, 3)} – ${last.getDate()} ${MONTHS_ES[last.getMonth()].slice(0, 3)} ${last.getFullYear()}`;
+        const sum = { done: 0, moved: 0, missed: 0, pending: 0, total: 0 };
+        let full = 0;
+        rows.filter(r => r.date <= today).forEach(r => {
+          Object.keys(sum).forEach(k => { sum[k] += r[k]; });
+          if (r.total && r.done === r.total) full++;
+        });
+        const colors = { done: '#10b981', moved: '#f59e0b', missed: '#ef4444', pending: '#a3a3a3' };
+        const card = (value, label) => `<div class="rounded-xl border border-neutral-200 dark:border-darkBorder p-2 text-center"><p class="text-lg font-semibold">${value}</p><p class="text-[10px] text-neutral-500">${label}</p></div>`;
+        const late = new Map();
+        log.forEach(r => {
+          if (r.status !== 'moved' || r.date < rows[0].date || r.date > rows[6].date) return;
+          const x = late.get(r.item) || { title: r.title, n: 0 };
+          x.n++;
+          late.set(r.item, x);
+        });
+        const lateList = Array.from(late.values()).sort((a, b) => b.n - a.n).slice(0, 5);
+        document.getElementById('statsBody').innerHTML = `
+          <div class="grid grid-cols-4 gap-2">
+            ${card(sum.total ? Math.round(sum.done / sum.total * 100) + '%' : '—', 'completado')}
+            ${card(full, full === 1 ? 'día completo' : 'días completos')}
+            ${card(sum.moved, sum.moved === 1 ? 'atraso' : 'atrasos')}
+            ${card(sum.missed, 'sin hacer')}
+          </div>
+          <div class="space-y-2">
+            ${rows.map(r => `
+              <div class="flex items-center gap-2 ${r.date > today ? 'opacity-40' : ''}">
+                <span class="w-12 shrink-0 ${r.date === today ? 'font-semibold' : 'text-neutral-500'}">${r.label}</span>
+                <div class="flex-1 h-3 rounded-full overflow-hidden flex bg-neutral-100 dark:bg-darkBg">
+                  ${Object.keys(colors).map(k => r[k] ? `<span style="width:${r[k] / r.total * 100}%;background:${colors[k]}"></span>` : '').join('')}
+                </div>
+                <span class="w-16 shrink-0 text-right text-neutral-500">${r.total ? `${r.done} de ${r.total}` : '—'}</span>
+              </div>`).join('')}
+          </div>
+          <div class="flex flex-wrap gap-3 text-[11px] text-neutral-500">
+            ${[['done', 'Hecho'], ['moved', 'Pasado'], ['missed', 'No hecho'], ['pending', 'Sin marcar']].map(([k, t]) => `<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:${colors[k]}"></span>${t}</span>`).join('')}
+          </div>
+          ${lateList.length ? `<div><p class="font-medium mb-1">Lo que más se atrasó</p>${lateList.map(x => `<div class="flex justify-between gap-3 py-0.5"><span class="truncate">${escapeHtml(x.title)}</span><span class="shrink-0 text-neutral-500">${x.n} ${x.n === 1 ? 'vez' : 'veces'}</span></div>`).join('')}</div>` : ''}`;
+      }
+      function closeStats() { statsModal.classList.add('hidden'); }
+      document.getElementById('statsBtn').addEventListener('click', () => {
+        statsMonday = getMondayOfWeek(parseDateStr(state.selectedAgendaDateStr || toDateStr(new Date())));
+        renderStats();
+        statsModal.classList.remove('hidden');
+      });
+      statsModal.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-stats]');
+        if (e.target === statsModal || (b && b.dataset.stats === 'close')) { closeStats(); return; }
+        if (b) { statsMonday.setDate(statsMonday.getDate() + (b.dataset.stats === 'next' ? 7 : -7)); renderStats(); }
+      });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeStats(); });
+
       // --- PUENTE PARA LA SINCRONIZACIÓN (Firebase) ---
       // El módulo de abajo usa esto para leer/escribir datos y enterarse de los cambios.
       const sync = {
-        cols: ['events', 'tasks', 'goals', 'lists', 'cats'],
+        cols: ['events', 'tasks', 'goals', 'lists', 'cats', 'log'],
+        mergeLog,
         get(col) {
+          if (col === 'log') return log;
           return col === 'events' ? state.events : col === 'tasks' ? tasks : col === 'goals' ? goals : col === 'cats' ? customCats : lists;
         },
         set(col, val) {
-          if (col === 'events') { state.events = val; localStorage.setItem(STORAGE_EVENTS_KEY, JSON.stringify(val)); }
+          if (col === 'log') { log = val; localStorage.setItem(STORAGE_LOG_KEY, JSON.stringify(val)); }
+          else if (col === 'events') { state.events = val; localStorage.setItem(STORAGE_EVENTS_KEY, JSON.stringify(val)); }
           else if (col === 'tasks') { tasks = val; localStorage.setItem(STORAGE_TASKS_KEY, JSON.stringify(val)); }
           else if (col === 'goals') { goals = val; localStorage.setItem(STORAGE_GOALS_KEY, JSON.stringify(val)); }
           else if (col === 'cats') { customCats = val; localStorage.setItem(STORAGE_CATS_KEY, JSON.stringify(val)); applyCats(); renderCategoryUI(); }
@@ -2208,6 +2410,7 @@
       loadCats();
       loadEvents();
       loadTasksAndGoals();
+      loadLog();
       normalizeTasks();
       renderCategoryUI();
       render();
@@ -2312,6 +2515,7 @@
 
     // Primera vez que este dispositivo se sincroniza: se unen los datos de ambos lados.
     function merge(col, local, remote) {
+      if (col === 'log') return S.mergeLog(Array.isArray(local) ? local : [], remote);
       if (col === 'events' || col === 'tasks' || col === 'cats') {
         const m = new Map();
         const kid = (x) => x && (x.id || x.key);
@@ -2363,7 +2567,7 @@
       const first = !localStorage.getItem(firstKey);
       let result;
       if (remote === null) result = local;                 // la nube está vacía: se sube lo de este dispositivo
-      else if (first) result = merge(col, local, remote);  // primera vez: unir
+      else if (first || col === 'log') result = merge(col, local, remote);  // primera vez (y el registro siempre): unir
       else if (dirty[col]) result = local;                 // hay cambios locales sin enviar: ganan
       else result = remote;                                // normal: manda la nube
       try { localStorage.setItem(firstKey, '1'); } catch (e) {}
