@@ -109,11 +109,8 @@
     .acts-sm .act svg { width:12px; height:12px; }
     .is-deadline .act { color:#fff; }
     .is-deadline .act.is-on { background:rgba(255,255,255,0.28); }
-    /* En el mes (con mouse) aparecen al pasar sobre el evento */
-    .chip-acts { display:none; margin-left:auto; }
-    .chip-acts .act { width:16px; height:16px; border-radius:4px; }
-    .chip-acts .act svg { width:11px; height:11px; }
-    @media (hover:hover) { .event-chip:hover .chip-acts { display:inline-flex; } }
+    /* En el mes los eventos son solo de lectura: el clic pasa al día */
+    .month-chip { pointer-events:none; }
 
     /* Puntito de prioridad, esquina superior derecha */
     .prio { position:absolute; top:6px; right:6px; width:5px; height:5px; border-radius:9999px; pointer-events:none; }
@@ -1066,13 +1063,12 @@
               <div class="hidden sm:block space-y-1 overflow-y-auto max-h-[76px] pr-0.5">
                 ${dayEvents.slice(0, 3).map(ev => `
                   <div data-event-id="${ev.id}"
-                    class="event-chip ${deadlineClass(ev)} ${stateClass(ev)} pl-1.5 pr-3 py-0.5 rounded-md text-[11px] leading-tight truncate flex items-center gap-1.5 bg-neutral-100/90 dark:bg-darkBg border border-neutral-200/50 dark:border-darkBorder hover:border-neutral-400 dark:hover:border-neutral-600 transition"
+                    class="event-chip month-chip ${deadlineClass(ev)} ${stateClass(ev)} pl-1.5 pr-3 py-0.5 rounded-md text-[11px] leading-tight truncate flex items-center gap-1.5 bg-neutral-100/90 dark:bg-darkBg border border-neutral-200/50 dark:border-darkBorder hover:border-neutral-400 dark:hover:border-neutral-600 transition"
                     title="${escapeHtml(ev.title)}">
                     <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${evColor(ev)}"></span>
                     <span class="truncate font-medium text-neutral-800 dark:text-neutral-200">
                       ${!ev.allDay && ev.startTime ? `<span class="text-neutral-400 dark:text-neutral-500 font-normal mr-0.5">${ev.startTime}</span>` : ''}${markHtml(ev)}${escapeHtml(ev.title)}
                     </span>
-                    ${actsHtml(ev, 'event', 'chip-acts')}
                     ${prioDot(ev, 'prio-sm')}
                   </div>
                 `).join('')}
@@ -1271,7 +1267,7 @@
         const dateStr = dayCell.dataset.date;
 
         // Alt + Clic: agregar evento en ese día
-        if (e.altKey) {
+        if (e.altKey && state.view !== 'month') {
           e.preventDefault();
           e.stopPropagation();
           openEventModal(null, dateStr);
