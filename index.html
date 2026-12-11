@@ -115,6 +115,12 @@
     .chip-acts .act svg { width:11px; height:11px; }
     @media (hover:hover) { .event-chip:hover .chip-acts { display:inline-flex; } }
 
+    /* Puntito de prioridad, esquina superior derecha */
+    .prio { position:absolute; top:6px; right:6px; width:5px; height:5px; border-radius:9999px; pointer-events:none; }
+    .event-chip, [data-agenda-card] { position:relative; }
+    .prio-sm { top:3px; right:3px; width:4px; height:4px; }
+    .is-deadline .prio { box-shadow:0 0 0 1px #fff; }
+
     /* Input color nativo limpio */
     input[type="color"] {
       -webkit-appearance: none;
@@ -322,6 +328,17 @@
             <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto" id="colorSwatches">
             </div>
           </div>
+        </div>
+
+        <!-- Prioridad -->
+        <div>
+          <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Prioridad (puntito)</label>
+          <select id="eventPrioInput" class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none">
+            <option value="">Automática según la categoría</option>
+            <option value="high">🔴 Importante</option>
+            <option value="mid">🟡 Estaría bien hacerlo</option>
+            <option value="low">⚪ Si no lo haces está bien</option>
+          </select>
         </div>
 
         <!-- Notas -->
@@ -891,6 +908,18 @@
         if (btn) setFilter(btn.dataset.filter);
       });
 
+      // Prioridad: automática por categoría, o la elegida a mano en el evento
+      const PRIOS = {
+        high: { color: '#ef4444', label: 'Importante' },
+        mid:  { color: '#facc15', label: 'Estaría bien hacerlo' },
+        low:  { color: '#9ca3af', label: 'Si no lo haces está bien' }
+      };
+      const CAT_PRIO = { psi: 'high', der: 'high', ing: 'mid', lec: 'mid' };
+      function prioDot(ev, extra = '') {
+        const p = PRIOS[ev.priority] || PRIOS[CAT_PRIO[categoryOf(ev)] || 'low'];
+        return `<span class="prio ${extra}" style="background:${p.color}" title="${p.label}"></span>`;
+      }
+
       function isDeadline(ev) { return /fecha l[ií]mite|\btermina/i.test(ev.title || ''); }
       const hasDeadline = (list) => list.some(ev => isDeadline(ev) && !ev.done);
       const deadlineClass = (ev) => isDeadline(ev) && !ev.done ? 'is-deadline' : '';
@@ -1037,13 +1066,14 @@
               <div class="hidden sm:block space-y-1 overflow-y-auto max-h-[76px] pr-0.5">
                 ${dayEvents.slice(0, 3).map(ev => `
                   <div data-event-id="${ev.id}"
-                    class="event-chip ${deadlineClass(ev)} ${stateClass(ev)} px-1.5 py-0.5 rounded-md text-[11px] leading-tight truncate flex items-center gap-1.5 bg-neutral-100/90 dark:bg-darkBg border border-neutral-200/50 dark:border-darkBorder hover:border-neutral-400 dark:hover:border-neutral-600 transition"
+                    class="event-chip ${deadlineClass(ev)} ${stateClass(ev)} pl-1.5 pr-3 py-0.5 rounded-md text-[11px] leading-tight truncate flex items-center gap-1.5 bg-neutral-100/90 dark:bg-darkBg border border-neutral-200/50 dark:border-darkBorder hover:border-neutral-400 dark:hover:border-neutral-600 transition"
                     title="${escapeHtml(ev.title)}">
                     <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${evColor(ev)}"></span>
                     <span class="truncate font-medium text-neutral-800 dark:text-neutral-200">
                       ${!ev.allDay && ev.startTime ? `<span class="text-neutral-400 dark:text-neutral-500 font-normal mr-0.5">${ev.startTime}</span>` : ''}${markHtml(ev)}${escapeHtml(ev.title)}
                     </span>
                     ${actsHtml(ev, 'event', 'chip-acts')}
+                    ${prioDot(ev, 'prio-sm')}
                   </div>
                 `).join('')}
                 ${dayEvents.length > 3 ? `
@@ -1071,8 +1101,8 @@
       }
 
       function briefEventHtml(ev) {
-        return `<div data-event-id="${ev.id}" class="event-chip brief-ev ${deadlineClass(ev)} flex items-center gap-1.5 px-1.5 py-0.5 rounded-md text-xs min-w-0">
-          <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${evColor(ev)}"></span><span class="flex-1 truncate ${stateClass(ev)}">${markHtml(ev)}${escapeHtml(ev.title)}</span>${actsHtml(ev, 'event', 'acts-sm')}</div>`;
+        return `<div data-event-id="${ev.id}" class="event-chip brief-ev ${deadlineClass(ev)} flex items-center gap-1.5 pl-1.5 pr-3 py-0.5 rounded-md text-xs min-w-0">
+          <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${evColor(ev)}"></span><span class="flex-1 truncate ${stateClass(ev)}">${markHtml(ev)}${escapeHtml(ev.title)}</span>${actsHtml(ev, 'event', 'acts-sm')}${prioDot(ev, 'prio-sm')}</div>`;
       }
       function weekDays() {
         const monday = getMondayOfWeek(state.currentDate);
@@ -1105,7 +1135,7 @@
             <div data-date="${toDateStr(d)}" class="day-cell flex flex-col min-h-0 min-w-0 p-1 cursor-pointer">
               <div class="flex items-center justify-center gap-1 pb-1">${dayHeadHtml(d, i)}</div>
               <div class="flex-1 overflow-y-auto space-y-1">${getEventsForDate(toDateStr(d)).map(ev => `
-                <div data-event-id="${ev.id}" class="event-chip ${deadlineClass(ev)} p-1 rounded-md bg-neutral-100 dark:bg-darkCard text-[10px] leading-tight break-words" style="border-left:3px solid ${evColor(ev)}"><div class="${stateClass(ev)}">${markHtml(ev)}${escapeHtml(ev.title)}</div>${actsHtml(ev, 'event', 'acts-sm')}</div>`).join('')}
+                <div data-event-id="${ev.id}" class="event-chip ${deadlineClass(ev)} p-1 rounded-md bg-neutral-100 dark:bg-darkCard text-[10px] leading-tight break-words" style="border-left:3px solid ${evColor(ev)}">${prioDot(ev, 'prio-sm')}<div class="pr-2 ${stateClass(ev)}">${markHtml(ev)}${escapeHtml(ev.title)}</div>${actsHtml(ev, 'event', 'acts-sm')}</div>`).join('')}
               </div>
             </div>`).join('') + '</div>';
       }
@@ -1221,6 +1251,7 @@
                       </p>
                     ` : ''}
                     <div class="mt-1.5">${actsHtml(ev, 'event', 'acts-sm')}</div>
+                    ${prioDot(ev)}
                   </div>
                 `).join('')}
               </div>
@@ -1303,6 +1334,7 @@
 
         dayAgendaList.innerHTML = events.map(ev => `
           <div data-agenda-card="${ev.id}" class="select-none p-3.5 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200/80 dark:border-darkBorder transition-opacity ${ev.done || ev.missed ? 'opacity-60' : ''}">
+            ${prioDot(ev)}
             <div class="flex items-start gap-3 min-w-0">
               <span class="w-3 h-3 rounded-full mt-1 shrink-0" style="background-color: ${evColor(ev)}"></span>
               <div class="min-w-0">
@@ -1373,6 +1405,7 @@
           eventEndInput.value = eventObj.endTime || '10:00';
           setHexColor(eventObj.color || '#2563EB');
           eventNotesInput.value = eventObj.notes || '';
+          document.getElementById('eventPrioInput').value = eventObj.priority || '';
           deleteEventBtn.classList.remove('hidden');
         } else {
           eventModalTitle.textContent = 'Nuevo evento';
@@ -1384,6 +1417,7 @@
           eventEndInput.value = '10:00';
           setHexColor(state.filter ? CATS[state.filter].color : '#2563EB');
           eventNotesInput.value = '';
+          document.getElementById('eventPrioInput').value = '';
           deleteEventBtn.classList.add('hidden');
         }
 
@@ -1462,8 +1496,10 @@
           endTime: eventAllDayInput.checked ? '' : eventEndInput.value,
           color: validHex,
           notes: eventNotesInput.value.trim(),
-          done: id ? !!(state.events.find(i => i.id === id) || {}).done : false
+          done: id ? !!(state.events.find(i => i.id === id) || {}).done : false,
+          priority: document.getElementById('eventPrioInput').value
         };
+        if (!payload.priority) delete payload.priority;
 
         if (id) {
           const idx = state.events.findIndex(item => item.id === id);
@@ -1590,6 +1626,7 @@
                   color: normalizeHex(item.color || '') || '#2563EB',
                   notes: item.notes ? String(item.notes) : '',
                   ...(item.missed ? { missed: true } : {}),
+                  ...(['high', 'mid', 'low'].includes(item.priority) ? { priority: item.priority } : {}),
                   ...(item.moves ? { moves: Number(item.moves) || 0 } : {}),
                   ...(item.origDate ? { origDate: String(item.origDate) } : {})
                 });
