@@ -225,8 +225,20 @@
 
   <!-- Filtros por categoría + atajos -->
   <div class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 pt-3 pb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[11px] text-neutral-500 dark:text-neutral-400">
-    <div class="flex items-center gap-1" id="filterBar">
-      <button type="button" id="clearFilterBtn" class="hidden ml-1 px-2.5 py-1 rounded-full bg-neutral-900 text-white dark:bg-white dark:text-black font-medium hover:opacity-90 transition">Mostrar todo</button>
+    <div class="w-full flex items-start gap-2">
+      <div class="flex-1 min-w-0 flex items-center gap-1" id="filterBar">
+        <button type="button" id="clearFilterBtn" class="hidden ml-1 px-2.5 py-1 rounded-full bg-neutral-900 text-white dark:bg-white dark:text-black font-medium hover:opacity-90 transition">Mostrar todo</button>
+      </div>
+      <div class="relative shrink-0 ml-auto" id="catPickWrapper">
+        <button type="button" id="catPickBtn" title="Elegir varias categorías" aria-haspopup="true" aria-expanded="false" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-neutral-200 dark:border-darkBorder text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-darkHover transition whitespace-nowrap">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6l1.500 1.500L8 5M4 12l1.500 1.500L8 11M4 18l1.500 1.500L8 17M12 6h8M12 12h8M12 18h8"/></svg>
+          <span id="catPickLabel">Elegir</span>
+        </button>
+        <div id="catPickMenu" class="hidden absolute right-0 mt-2 w-60 rounded-xl bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder shadow-lg z-40 text-xs text-neutral-700 dark:text-neutral-200 overflow-hidden">
+          <button type="button" id="catPickAllBtn" class="w-full text-left px-3.5 py-2.5 font-semibold border-b border-neutral-100 dark:border-darkBorder hover:bg-neutral-100 dark:hover:bg-darkHover transition"></button>
+          <div id="catPickList" class="max-h-[60vh] overflow-y-auto py-1"></div>
+        </div>
+      </div>
     </div>
     <div class="flex items-center gap-3 text-neutral-400 dark:text-neutral-500">
       <span id="eventCounterLabel">0 eventos</span>
@@ -552,7 +564,7 @@
         view: (['day', 'month', 'week', 'year', 'tasks'].includes(localStorage.getItem(STORAGE_VIEW_KEY)) ? localStorage.getItem(STORAGE_VIEW_KEY) : 'month'),
         events: [],
         selectedAgendaDateStr: null,
-        filter: null // clave de categoría o null
+        filter: null // null = todas; si no, lista de claves visibles ('_none' = sin categoría)
       };
 
       // Computador (pantalla ancha) y móvil tienen vistas distintas
@@ -736,18 +748,78 @@
         return Object.keys(CATS).find(k => CATS[k].color.toUpperCase() === c) || null;
       }
 
+      const NO_CAT = '_none';
+      const passesFilter = (k) => !state.filter || state.filter.includes(k || NO_CAT);
+      // primera categoría elegida, para preseleccionarla al crear algo nuevo
+      const filterCat = () => (state.filter && state.filter.find(k => CATS[k])) || '';
+
       function visibleEvents() {
-        return state.filter ? state.events.filter(ev => categoryOf(ev) === state.filter) : state.events;
+        return state.filter ? state.events.filter(ev => passesFilter(categoryOf(ev))) : state.events;
+      }
+
+      // opciones de la lista: las categorías y, solo si hace falta, "Sin categoría"
+      function filterKeys() {
+        const loose = state.events.some(ev => !categoryOf(ev)) || Object.values(goals).some(l => (l || []).some(g => !goalCat(g)));
+        return Object.keys(CATS).concat(loose ? [NO_CAT] : []);
       }
 
       function updateFilterUI() {
         document.querySelectorAll('.filter-chip').forEach(btn => {
-          const active = state.filter === btn.dataset.filter;
+          const active = !!state.filter && state.filter.includes(btn.dataset.filter);
           btn.classList.toggle('is-active', active);
           btn.classList.toggle('is-dim', !!state.filter && !active);
         });
         document.getElementById('clearFilterBtn').classList.toggle('hidden', !state.filter);
+        renderCatPick();
       }
+
+      function renderCatPick() {
+        const keys = filterKeys();
+        const chosen = keys.filter(passesFilter).length;
+        document.getElementById('catPickLabel').textContent = state.filter ? `Elegir (${chosen}/${keys.length})` : 'Elegir';
+        document.getElementById('catPickAllBtn').textContent = state.filter ? 'Seleccionar todas' : 'Deseleccionar todas';
+        const list = document.getElementById('catPickList');
+        const scroll = list.scrollTop;
+        list.innerHTML = keys.map(k => {
+          const on = passesFilter(k);
+          const color = k === NO_CAT ? '#A3A3A3' : CATS[k].color;
+          const label = k === NO_CAT ? 'Sin categoría' : CATS[k].label;
+          return `<button type="button" role="checkbox" aria-checked="${on}" data-pick="${k}" class="w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 hover:bg-neutral-100 dark:hover:bg-darkHover transition ${on ? 'font-medium' : 'opacity-45'}">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+            <span class="flex-1 truncate">${escapeHtml(label)}</span>
+            <span class="text-sm leading-none ${on ? '' : 'invisible'}">✓</span>
+          </button>`;
+        }).join('');
+        list.scrollTop = scroll;
+      }
+
+      function applyFilter(next) {
+        // si quedan todas marcadas, es lo mismo que no filtrar
+        state.filter = next && filterKeys().every(k => next.includes(k)) ? null : next;
+        render();
+        if (state.selectedAgendaDateStr) renderDayAgendaList();
+      }
+
+      const catPickWrapper = document.getElementById('catPickWrapper');
+      const catPickMenu = document.getElementById('catPickMenu');
+      const catPickBtn = document.getElementById('catPickBtn');
+      function setCatPickOpen(open) {
+        catPickMenu.classList.toggle('hidden', !open);
+        catPickBtn.setAttribute('aria-expanded', String(open));
+      }
+      catPickBtn.addEventListener('click', () => setCatPickOpen(catPickMenu.classList.contains('hidden')));
+      document.addEventListener('pointerdown', (e) => { if (!catPickWrapper.contains(e.target)) setCatPickOpen(false); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setCatPickOpen(false); });
+      document.getElementById('catPickAllBtn').addEventListener('click', () => applyFilter(state.filter ? null : []));
+      document.getElementById('catPickList').addEventListener('click', (e) => {
+        const row = e.target.closest('[data-pick]');
+        if (!row) return;
+        const k = row.dataset.pick;
+        const now = state.filter || filterKeys();
+        applyFilter(now.includes(k) ? now.filter(x => x !== k) : now.concat(k));
+        const again = document.querySelector(`[data-pick="${k}"]`);
+        if (again) again.focus({ preventScroll: true });
+      });
 
       // --- CATEGORÍAS PERSONALIZADAS ---
       function loadCats() {
@@ -790,7 +862,7 @@
         m.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-full border border-dashed border-neutral-300 dark:border-darkBorder hover:bg-neutral-100 dark:hover:bg-darkHover transition shrink-0 whitespace-nowrap';
         m.innerHTML = '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>Categoría';
         bar.insertBefore(m, clearBtn);
-        if (state.filter && !CATS[state.filter]) state.filter = null;
+        if (state.filter) state.filter = state.filter.filter(k => k === NO_CAT || CATS[k]);
 
         // Muestras de color del formulario de evento
         document.getElementById('colorSwatches').innerHTML = Object.keys(CATS).map(k =>
@@ -886,7 +958,9 @@
             saveEvents();
           }
         } else {
-          customCats.push({ key: 'c_' + Date.now().toString(36), label: name, color: hex });
+          const key = 'c_' + Date.now().toString(36);
+          customCats.push({ key, label: name, color: hex });
+          if (state.filter) state.filter.push(key); // la nueva se ve desde el inicio
         }
         saveCats();
         resetCatForm();
@@ -894,7 +968,8 @@
       });
 
       function setFilter(key) {
-        state.filter = (state.filter === key) ? null : key;
+        const solo = !!state.filter && state.filter.length === 1 && state.filter[0] === key;
+        state.filter = solo ? null : [key];
         render();
         if (state.selectedAgendaDateStr) renderDayAgendaList();
       }
@@ -1411,7 +1486,7 @@
           eventAllDayInput.checked = false;
           eventStartInput.value = '09:00';
           eventEndInput.value = '10:00';
-          setHexColor(state.filter ? CATS[state.filter].color : '#2563EB');
+          setHexColor(filterCat() && (state.filter.length === 1 || !passesFilter('der')) ? CATS[filterCat()].color : '#2563EB');
           eventNotesInput.value = '';
           document.getElementById('eventPrioInput').value = '';
           deleteEventBtn.classList.add('hidden');
@@ -1959,7 +2034,7 @@
         let html = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 p-3 flex-1">`;
         for (let m = 0; m < 12; m++) {
           const key = `${year}-${String(m + 1).padStart(2, '0')}`;
-          const list = (goals[key] || []).filter(g => !state.filter || goalCat(g) === state.filter);
+          const list = (goals[key] || []).filter(g => passesFilter(goalCat(g)));
           const doneCount = list.filter(g => g.done).length;
           const isCurrent = now.getFullYear() === year && now.getMonth() === m;
           html += `
@@ -2070,7 +2145,7 @@
           const text = gi.value.trim();
           if (!text) return;
           const key = gi.dataset.goalAdd;
-          (goals[key] = goals[key] || []).push({ id: newId(), text, done: false, cat: state.filter || '' });
+          (goals[key] = goals[key] || []).push({ id: newId(), text, done: false, cat: filterCat() });
           saveGoals(); render();
           const again = calendarContainer.querySelector(`[data-goal-add="${key}"]`);
           if (again) again.focus();
