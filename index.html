@@ -91,11 +91,6 @@
     .event-chip.is-deadline, .brief-ev.is-deadline { background:#7f1d1d !important; border-color:#7f1d1d !important; color:#fff !important; }
     .is-deadline span, .is-deadline div, .is-deadline p { color:#fff !important; }
     .day-cell.has-deadline { background:rgba(153,27,27,0.13); }
-    /* Semana en horizontal */
-    #rotView { position:fixed; z-index:40; top:0; left:0; width:100vw; height:100dvh; }
-    @media (orientation: portrait) {
-      #rotView { width:100dvh; height:100vw; left:100vw; transform-origin:top left; transform:rotate(90deg); }
-    }
     .task-card { touch-action: manipulation; user-select: none; }
 
     /* Botones de seguimiento: hecho, no hecho, pasar al día siguiente */
@@ -125,8 +120,23 @@
     .star.is-on, .dark .star.is-on { color:#f59e0b; }
     .stars-lg .star { font-size:26px; width:34px; }
     /* En el celular las del mes son solo de vista: se marcan abajo, en la nota */
-    @media (max-width: 639px) { .stars-cell { pointer-events:none; } .stars-cell .star { font-size:9px; width:9px; padding:0; } }
+    /* En el mes las estrellas son solo de vista: se marcan abajo, en la nota del día */
+    .stars-cell { pointer-events:none; }
+    @media (max-width: 639px) { .stars-cell .star { font-size:9px; width:9px; padding:0; } }
     @media (min-width: 1024px) and (max-width: 1279px) { .stars-cell .star { font-size:11px; width:11px; } }
+
+    /* Mes a pantalla completa (computador): la cuadrícula llena el alto sin scroll ni márgenes laterales */
+    @media (min-width: 1024px) {
+      body.fit-month { height:100dvh; min-height:0; overflow:hidden; }
+      body.fit-month header > div { max-width:none !important; }
+      body.fit-month main { flex:1 1 0; min-height:0; max-width:none !important; padding:8px !important; gap:8px !important; }
+      body.fit-month #calendarContainer { min-height:0; }
+      body.fit-month #calendarContainer > div:last-child { min-height:0; }
+      body.fit-month .day-cell { min-height:0 !important; overflow:hidden; padding:6px 8px !important; }
+      body.fit-month .cell-events { max-height:none !important; overflow:hidden !important; flex:1 1 0; min-height:0; }
+      body.fit-month #dayPanel { position:static !important; align-self:stretch !important; max-height:none !important; }
+    }
+    .note-card { text-align:left; }
 
     /* Input color nativo limpio */
     input[type="color"] {
@@ -168,6 +178,12 @@
           <!-- Se llena dinámicamente -->
         </h1>
 
+      <!-- Contador y resumen semanal, junto al mes -->
+      <div class="hidden lg:flex sm:order-2 items-center gap-2.5 text-[11px] text-neutral-400 dark:text-neutral-500 shrink-0">
+        <span id="eventCounterLabel">0 eventos</span>
+        <button type="button" id="statsBtn" class="px-2.5 py-1 rounded-full border border-neutral-200 dark:border-darkBorder text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-darkHover transition">Resumen semanal</button>
+      </div>
+
       <!-- Salto de fila solo en celular -->
       <div class="order-3 basis-full h-0 sm:hidden"></div>
 
@@ -178,6 +194,7 @@
           <button data-view="month" title="Mes (3)" class="px-2 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">Mes</button>
           <button data-view="year" title="Año (4) · toca otra vez para cambiar" class="px-2 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">Año</button>
           <button data-view="tasks" title="Tareas (5)" class="px-2 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">Tareas</button>
+          <button data-view="notes" title="Notas (5)" class="px-2 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">Notas</button>
         </div>
 
       <!-- Acciones: datos, nuevo, sincronizar, tema -->
@@ -197,10 +214,16 @@
               <span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span>
               Exportar respaldo (JSON)
             </button>
+            <button id="autoBackupBtn" title="Descarga un respaldo JSON los domingos a las 8 p.m. (con la app abierta)" class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 transition">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <span class="flex-1">Respaldo automático</span>
+              <span id="autoBackupState" class="text-[10px] text-neutral-400"></span>
+            </button>
             <button id="exportCsvBtn" class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 transition">
               <span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span>
               Exportar tabla (CSV)
             </button>
+            <button id="statsMenuBtn" class="lg:hidden w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 transition"><span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span>Resumen semanal</button>
             <div class="my-1 border-t border-neutral-100 dark:border-darkBorder"></div>
             <label class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 cursor-pointer transition">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -222,6 +245,26 @@
           <span id="syncDot" class="absolute top-1 right-1 w-2 h-2 rounded-full" style="background:#a3a3a3"></span>
         </button>
 
+
+        <!-- Elegir categorías (tecla Q) -->
+        <div class="relative shrink-0" id="catPickWrapper">
+          <button type="button" id="catPickBtn" title="Elegir categorías (Q)" aria-haspopup="true" aria-expanded="false" class="p-2 sm:px-3 sm:py-1.5 rounded-lg border border-neutral-200 dark:border-darkBorder text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-1.5 whitespace-nowrap transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6l1.500 1.500L8 5M4 12l1.500 1.500L8 11M4 18l1.500 1.500L8 17M12 6h8M12 12h8M12 18h8"/></svg>
+            <span id="catPickLabel" class="hidden md:inline">Elegir</span>
+          </button>
+          <div id="catPickMenu" class="hidden absolute right-0 mt-2 w-80 rounded-xl bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder shadow-lg z-40 text-xs text-neutral-700 dark:text-neutral-200 overflow-hidden">
+            <button type="button" id="catPickAllBtn" class="w-full flex items-center justify-between gap-2 text-left px-3.5 py-2.5 font-semibold border-b border-neutral-100 dark:border-darkBorder hover:bg-neutral-100 dark:hover:bg-darkHover transition"></button>
+            <div id="catPickKindRow" class="flex border-b border-neutral-100 dark:border-darkBorder divide-x divide-neutral-100 dark:divide-darkBorder">
+              <button type="button" id="catPickTasksBtn" class="flex-1 px-2 py-2.5 text-center hover:bg-neutral-100 dark:hover:bg-darkHover transition" title="Mostrar solo las categorías de cosas por hacer">Solo tareas</button>
+              <button type="button" id="catPickRemBtn" class="flex-1 px-2 py-2.5 text-center hover:bg-neutral-100 dark:hover:bg-darkHover transition" title="Mostrar solo las categorías de recordatorios">Solo recordatorios</button>
+            </div>
+            <div id="catPickList" class="max-h-[60vh] overflow-y-auto py-1"></div>
+            <button type="button" id="catManageBtn" class="w-full flex items-center justify-between gap-2 text-left px-3.5 py-2.5 border-t border-neutral-100 dark:border-darkBorder text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-darkHover transition">
+              <span>+ Crear o editar categorías</span>
+            </button>
+          </div>
+        </div>
+
         <!-- Selector Tema Claro / Oscuro -->
         <button id="themeToggleBtn" title="Cambiar tema" class="p-2 rounded-lg border border-neutral-200 dark:border-darkBorder text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-darkHover transition">
           <!-- Icono Sol (visible en oscuro) -->
@@ -233,27 +276,9 @@
     </div>
   </header>
 
-  <!-- Filtros por categoría + atajos -->
-  <div class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 pt-3 pb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[11px] text-neutral-500 dark:text-neutral-400">
-    <div class="w-full flex items-start gap-2">
-      <div class="flex-1 min-w-0 flex items-center gap-1" id="filterBar">
-        <button type="button" id="clearFilterBtn" class="hidden ml-1 px-2.5 py-1 rounded-full bg-neutral-900 text-white dark:bg-white dark:text-black font-medium hover:opacity-90 transition">Mostrar todo</button>
-      </div>
-      <div class="relative shrink-0 ml-auto" id="catPickWrapper">
-        <button type="button" id="catPickBtn" title="Elegir varias categorías" aria-haspopup="true" aria-expanded="false" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-neutral-200 dark:border-darkBorder text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-darkHover transition whitespace-nowrap">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6l1.500 1.500L8 5M4 12l1.500 1.500L8 11M4 18l1.500 1.500L8 17M12 6h8M12 12h8M12 18h8"/></svg>
-          <span id="catPickLabel">Elegir</span>
-        </button>
-        <div id="catPickMenu" class="hidden absolute right-0 mt-2 w-60 rounded-xl bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder shadow-lg z-40 text-xs text-neutral-700 dark:text-neutral-200 overflow-hidden">
-          <button type="button" id="catPickAllBtn" class="w-full text-left px-3.5 py-2.5 font-semibold border-b border-neutral-100 dark:border-darkBorder hover:bg-neutral-100 dark:hover:bg-darkHover transition"></button>
-          <div id="catPickList" class="max-h-[60vh] overflow-y-auto py-1"></div>
-        </div>
-      </div>
-    </div>
-    <div class="flex items-center gap-3 text-neutral-400 dark:text-neutral-500">
-      <span id="eventCounterLabel">0 eventos</span>
-      <button type="button" id="statsBtn" class="px-2.5 py-1 rounded-full border border-neutral-200 dark:border-darkBorder text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-darkHover transition">Resumen semanal</button>
-    </div>
+  <!-- La barra de categorías ya no se muestra: se filtra con "Elegir" (tecla Q). Se conserva oculta por compatibilidad. -->
+  <div class="hidden" aria-hidden="true">
+    <div id="filterBar"><button type="button" id="clearFilterBtn" class="hidden">Mostrar todo</button></div>
   </div>
 
   <!-- Contenedor Principal del Calendario -->
@@ -274,7 +299,18 @@
           Agregar
         </button>
       </div>
-      <div id="dayAgendaList" class="p-5 overflow-y-auto space-y-3 flex-1 min-h-[160px]"></div>
+      <div id="dayTasksLabel" class="shrink-0 px-5 pt-3 flex items-center justify-between text-xs">
+        <span class="font-semibold">Por hacer</span>
+        <span id="dayTasksCount" class="text-[11px] text-neutral-400 dark:text-neutral-500"></span>
+      </div>
+      <div id="dayAgendaList" class="px-5 py-3 overflow-y-auto space-y-3 flex-1 min-h-[120px]"></div>
+      <div id="dayRemindersBox" class="hidden shrink-0 border-t border-neutral-100 dark:border-darkBorder bg-neutral-50/60 dark:bg-darkBg/40">
+        <div class="px-5 pt-3 pb-1.5 flex items-center justify-between text-xs">
+          <span class="font-semibold">Recordatorios</span>
+          <span id="dayRemCount" class="text-[11px] text-neutral-400 dark:text-neutral-500"></span>
+        </div>
+        <div id="dayRemindersList" class="px-5 pb-3 space-y-1.5 overflow-y-auto max-h-[26vh]"></div>
+      </div>
       <div class="shrink-0 px-5 py-4 border-t border-neutral-100 dark:border-darkBorder">
         <div class="flex items-center justify-between gap-2 mb-2">
           <label for="dayNoteInput" class="text-xs font-semibold">Nota</label>
@@ -515,7 +551,6 @@
     </div>
   </div>
 
-  <div id="rotView" class="hidden bg-white dark:bg-darkBg flex flex-col"></div>
   <div id="undoBar" class="hidden fixed left-1/2 -translate-x-1/2 z-50 items-center gap-4 px-4 py-2.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-black text-xs font-medium shadow-lg whitespace-nowrap" style="bottom:max(1.25rem, env(safe-area-inset-bottom))">
     <span id="undoText"></span><button type="button" id="undoBtn" class="underline font-semibold">Deshacer</button>
   </div>
@@ -576,9 +611,10 @@
 
       let state = {
         currentDate: new Date(),
-        weekMode: Number(localStorage.getItem('cal_week_mode')) || 0,
+        weekMode: 0, // la semana horizontal ya no existe
         yearMode: Number(localStorage.getItem('cal_year_mode')) || 0,
-        view: (['day', 'month', 'week', 'year', 'tasks'].includes(localStorage.getItem(STORAGE_VIEW_KEY)) ? localStorage.getItem(STORAGE_VIEW_KEY) : 'month'),
+        // En el celular siempre se abre en Semana; en el computador se recuerda la última vista
+        view: !window.matchMedia('(min-width: 1024px)').matches ? 'week' : (['month', 'week', 'year', 'tasks', 'notes'].includes(localStorage.getItem(STORAGE_VIEW_KEY)) ? localStorage.getItem(STORAGE_VIEW_KEY) : 'month'),
         events: [],
         selectedAgendaDateStr: null,
         filter: null // null = todas; si no, lista de claves visibles ('_none' = sin categoría)
@@ -629,6 +665,7 @@
       // Modal Agenda del Día (Alt + Clic)
       const dayAgendaTitle = document.getElementById('dayAgendaTitle');
       const dayAgendaList = document.getElementById('dayAgendaList');
+      const dayRemindersList = document.getElementById('dayRemindersList');
       const dayAgendaAddBtn = document.getElementById('dayAgendaAddBtn');
 
       // Toast
@@ -732,6 +769,11 @@
           eventCounterLabel.textContent = `${c} ${c === 1 ? 'tarea' : 'tareas'}`;
           return;
         }
+        if (state.view === 'notes') {
+          const c = diary.filter(r => (r.note || '').trim()).length;
+          eventCounterLabel.textContent = `${c} ${c === 1 ? 'nota' : 'notas'}`;
+          return;
+        }
         if (state.view === 'year') {
           const s = yearGoalStats(state.currentDate.getFullYear());
           eventCounterLabel.textContent = `${s.done} de ${s.total} metas`;
@@ -766,6 +808,19 @@
       }
 
       const NO_CAT = '_none';
+
+      // --- TIPO DE CATEGORÍA: "tarea" (cosas por hacer) o "recordatorio" ---
+      const KINDS_KEY = 'cal_cat_kinds_v1';
+      const DEFAULT_TASK_CATS = new Set(['psi', 'der', 'lec', 'eje', 'ing', 'plan']);
+      let catKinds = {};
+      try { catKinds = JSON.parse(localStorage.getItem(KINDS_KEY)) || {}; } catch (e) { catKinds = {}; }
+      if (!catKinds || typeof catKinds !== 'object' || Array.isArray(catKinds)) catKinds = {};
+      function kindOfCat(k) {
+        if (!k || k === NO_CAT) return 'task'; // sin categoría cuenta como cosa por hacer
+        return catKinds[k] === 'rem' || catKinds[k] === 'task' ? catKinds[k] : (DEFAULT_TASK_CATS.has(k) ? 'task' : 'rem');
+      }
+      const isReminder = (ev) => kindOfCat(categoryOf(ev)) === 'rem';
+      function saveKinds() { try { localStorage.setItem(KINDS_KEY, JSON.stringify(catKinds)); } catch (e) { showToast('Error al guardar'); } }
       const passesFilter = (k) => !state.filter || state.filter.includes(k || NO_CAT);
       // primera categoría elegida, para preseleccionarla al crear algo nuevo
       const filterCat = () => (state.filter && state.filter.find(k => CATS[k])) || '';
@@ -790,11 +845,38 @@
         renderCatPick();
       }
 
+      function renderListPick() {
+        const all = lists.map(l => l.key), chosen = chosenListKeys();
+        const subset = chosen.length !== all.length;
+        document.getElementById('catPickLabel').textContent = subset ? `Elegir (${chosen.length}/${all.length})` : 'Elegir';
+        document.getElementById('catPickAllBtn').innerHTML = `<span>${subset ? 'Seleccionar todas' : 'Deseleccionar todas'}</span><kbd class="text-[10px] font-normal opacity-50 border border-current rounded px-1 leading-4">W</kbd>`;
+        document.getElementById('catPickKindRow').classList.add('hidden');
+        document.getElementById('catManageBtn').firstElementChild.textContent = '+ Nueva lista';
+        const list = document.getElementById('catPickList');
+        const scroll = list.scrollTop;
+        list.innerHTML = lists.map(l => {
+          const on = chosen.includes(l.key);
+          const n = tasks.filter(t => t.status === l.key && !t.done).length;
+          return `<button type="button" role="checkbox" aria-checked="${on}" data-pick="${l.key}" class="w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 hover:bg-neutral-100 dark:hover:bg-darkHover transition ${on ? 'font-medium' : 'opacity-45'}">
+            <span class="flex-1 truncate">${escapeHtml(l.label)}</span>
+            <span class="text-[10px] text-neutral-400">${n}</span>
+            <span class="text-sm leading-none ${on ? '' : 'invisible'}">✓</span>
+          </button>`;
+        }).join('');
+        list.scrollTop = scroll;
+      }
+
       function renderCatPick() {
+        if (state.view === 'tasks') return renderListPick();
+        document.getElementById('catPickKindRow').classList.remove('hidden');
+        document.getElementById('catManageBtn').firstElementChild.textContent = '+ Crear o editar categorías';
         const keys = filterKeys();
         const chosen = keys.filter(passesFilter).length;
         document.getElementById('catPickLabel').textContent = state.filter ? `Elegir (${chosen}/${keys.length})` : 'Elegir';
-        document.getElementById('catPickAllBtn').textContent = state.filter ? 'Seleccionar todas' : 'Deseleccionar todas';
+        const sameSet = (kind) => !!state.filter && keys.filter(k => kindOfCat(k) === kind).length > 0 && keys.every(k => state.filter.includes(k) === (kindOfCat(k) === kind));
+        document.getElementById('catPickTasksBtn').classList.toggle('font-semibold', sameSet('task'));
+        document.getElementById('catPickRemBtn').classList.toggle('font-semibold', sameSet('rem'));
+        document.getElementById('catPickAllBtn').innerHTML = `<span>${state.filter ? 'Seleccionar todas' : 'Deseleccionar todas'}</span><kbd class="text-[10px] font-normal opacity-50 border border-current rounded px-1 leading-4">W</kbd>`;
         const list = document.getElementById('catPickList');
         const scroll = list.scrollTop;
         list.innerHTML = keys.map(k => {
@@ -804,6 +886,7 @@
           return `<button type="button" role="checkbox" aria-checked="${on}" data-pick="${k}" class="w-full flex items-center gap-2.5 text-left px-3.5 py-2.5 hover:bg-neutral-100 dark:hover:bg-darkHover transition ${on ? 'font-medium' : 'opacity-45'}">
             <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
             <span class="flex-1 truncate">${escapeHtml(label)}</span>
+            <span data-kind-toggle="${k}" title="Clic para cambiar entre tarea y recordatorio" class="shrink-0 text-[10px] leading-4 px-1.5 rounded-full border border-neutral-300 dark:border-neutral-600 ${kindOfCat(k) === 'task' ? 'text-neutral-700 dark:text-neutral-200' : 'text-neutral-400 dark:text-neutral-500'}">${kindOfCat(k) === 'task' ? 'tarea' : 'recordatorio'}</span>
             <span class="text-sm leading-none ${on ? '' : 'invisible'}">✓</span>
           </button>`;
         }).join('');
@@ -827,11 +910,56 @@
       catPickBtn.addEventListener('click', () => setCatPickOpen(catPickMenu.classList.contains('hidden')));
       document.addEventListener('pointerdown', (e) => { if (!catPickWrapper.contains(e.target)) setCatPickOpen(false); });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setCatPickOpen(false); });
-      document.getElementById('catPickAllBtn').addEventListener('click', () => applyFilter(state.filter ? null : []));
+      // Q abre/cierra "Elegir" · W selecciona/deselecciona todas las categorías
+      document.addEventListener('keydown', (e) => {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.repeat) return;
+        const k = (e.key || '').toLowerCase();
+        if (k !== 'q' && k !== 'w') return;
+        const ae = document.activeElement;
+        if (ae && (['INPUT', 'TEXTAREA', 'SELECT'].includes(ae.tagName) || ae.isContentEditable)) return;
+        if (document.querySelector('.fixed.inset-0:not(.hidden)')) return; // hay un modal abierto
+        e.preventDefault();
+        if (k === 'q') setCatPickOpen(catPickMenu.classList.contains('hidden'));
+        else document.getElementById('catPickAllBtn').click();
+      });
+      document.getElementById('catPickAllBtn').addEventListener('click', () => {
+        if (state.view === 'tasks') {
+          taskLists = chosenListKeys().length === lists.length ? [] : null;
+          saveTaskLists(); render();
+          return;
+        }
+        applyFilter(state.filter ? null : []);
+      });
+      // "Solo tareas" / "Solo recordatorios": filtra por tipo; otro clic vuelve a mostrar todo
+      function pickKind(kind) {
+        const keys = filterKeys();
+        const wanted = keys.filter(k => kindOfCat(k) === kind);
+        if (!wanted.length) { showToast(kind === 'task' ? 'No hay categorías de tareas' : 'No hay categorías de recordatorios'); return; }
+        const already = !!state.filter && keys.every(k => state.filter.includes(k) === (kindOfCat(k) === kind));
+        applyFilter(already ? null : wanted);
+      }
+      document.getElementById('catPickTasksBtn').addEventListener('click', () => pickKind('task'));
+      document.getElementById('catPickRemBtn').addEventListener('click', () => pickKind('rem'));
       document.getElementById('catPickList').addEventListener('click', (e) => {
+        const kt = e.target.closest('[data-kind-toggle]');
+        if (kt) {
+          e.stopPropagation();
+          const k = kt.dataset.kindToggle;
+          catKinds[k] = kindOfCat(k) === 'task' ? 'rem' : 'task';
+          saveKinds();
+          render();
+          if (state.selectedAgendaDateStr) renderDayAgendaList();
+          return;
+        }
         const row = e.target.closest('[data-pick]');
         if (!row) return;
         const k = row.dataset.pick;
+        if (state.view === 'tasks') {
+          toggleTaskList(k);
+          const again = document.querySelector(`[data-pick="${k}"]`);
+          if (again) again.focus({ preventScroll: true });
+          return;
+        }
         const now = state.filter || filterKeys();
         applyFilter(now.includes(k) ? now.filter(x => x !== k) : now.concat(k));
         const again = document.querySelector(`[data-pick="${k}"]`);
@@ -921,6 +1049,11 @@
 
       document.getElementById('filterBar').addEventListener('click', (e) => {
         if (e.target.closest('#manageCatsBtn')) openCatModal();
+      });
+      document.getElementById('catManageBtn').addEventListener('click', () => {
+        setCatPickOpen(false);
+        if (state.view === 'tasks') { const b = calendarContainer.querySelector('[data-list-new]'); if (b) b.click(); else showToast('Abre la vista Tareas para crear una lista'); return; }
+        openCatModal();
       });
       document.getElementById('closeCatModalBtn').addEventListener('click', closeCatModal);
       catModal.addEventListener('click', (e) => { if (e.target === catModal) closeCatModal(); });
@@ -1018,6 +1151,7 @@
           .filter(ev => ev.date === dateStr)
           .sort((a, b) => {
             if (isDeadline(a) !== isDeadline(b)) return isDeadline(a) ? -1 : 1;
+            if (isReminder(a) !== isReminder(b)) return isReminder(a) ? 1 : -1;
             if (a.allDay && !b.allDay) return -1;
             if (!a.allDay && b.allDay) return 1;
             if (a.allDay && b.allDay) return a.title.localeCompare(b.title);
@@ -1035,6 +1169,7 @@
         updateFilterUI();
 
         const view = state.view;
+        document.body.classList.toggle('fit-month', isDesktop() && view === 'month');
         const isDay = view === 'day';
         if (isDay) state.selectedAgendaDateStr = toDateStr(state.currentDate);
         const panel = document.getElementById('dayPanel');
@@ -1043,23 +1178,20 @@
         calendarContainer.classList.toggle('hidden', isDay);
         document.getElementById('navGroup').classList.toggle('hidden', view === 'tasks');
         document.getElementById('filterBar').classList.toggle('hidden', view === 'tasks');
-        const rot = document.getElementById('rotView');
-        const rotated = view === 'week' && !isDesktop() && state.weekMode === 2;
-        rot.classList.toggle('hidden', !rotated);
-        if (!rotated) rot.innerHTML = '';
         if (view === 'month' || isDay) updateDayPanel();
 
         if (view === 'month') renderMonthView();
         else if (view === 'week') renderWeekView();
         else if (view === 'year') (state.yearMode === 1 ? renderPlainYear : renderYearView)();
         else if (view === 'tasks') renderTasksView();
+        else if (view === 'notes') renderNotesView();
         else calendarContainer.innerHTML = '';
       }
 
       function updateViewButtons() {
         const titles = isDesktop()
-          ? { week: 'Semana (1)', month: 'Mes (2)', year: 'Año (3) · clic otra vez para cambiar', tasks: 'Tareas (4)' }
-          : { week: 'Semana · toca otra vez para cambiar', month: 'Mes', year: 'Año · toca otra vez para cambiar', tasks: 'Tareas' };
+          ? { week: 'Semana (1)', month: 'Mes (2)', year: 'Año (3) · clic otra vez para cambiar', tasks: 'Tareas (4)', notes: 'Notas (5)' }
+          : { week: 'Semana', month: 'Mes', year: 'Año · toca otra vez para cambiar', tasks: 'Tareas', notes: 'Notas' };
         Object.keys(titles).forEach(v => { document.querySelector(`[data-view="${v}"]`).title = titles[v]; });
         const activeClasses = ['bg-white', 'dark:bg-darkHover', 'text-neutral-900', 'dark:text-white', 'shadow-2xs'];
         const inactiveClasses = ['text-neutral-500', 'dark:text-neutral-400', 'hover:text-neutral-900', 'dark:hover:text-white'];
@@ -1074,6 +1206,7 @@
         const d = state.currentDate;
         if (state.view === 'year') { currentRangeLabel.textContent = String(d.getFullYear()); return; }
         if (state.view === 'tasks') { currentRangeLabel.textContent = 'Tareas'; return; }
+        if (state.view === 'notes') { currentRangeLabel.textContent = `Notas · ${MONTHS_ES[d.getMonth()]} ${d.getFullYear()}`; return; }
         if (state.view === 'day') { currentRangeLabel.textContent = `${d.getDate()} de ${MONTHS_ES[d.getMonth()]} ${d.getFullYear()}`; return; }
         if (state.view === 'month') {
           currentRangeLabel.textContent = `${MONTHS_ES[d.getMonth()]} ${d.getFullYear()}`;
@@ -1098,6 +1231,7 @@
         const startOffset = (firstDayOfMonth.getDay() + 6) % 7; // Lunes = 0
         const gridStart = new Date(year, month, 1 - startOffset);
         const today = new Date();
+        const fit = document.body.classList.contains('fit-month');
 
         let html = `
           <!-- Cabecera días de la semana -->
@@ -1152,8 +1286,8 @@
                 ${starsHtml(dateStr, 'stars-cell')}
               </div>
 
-              <div class="hidden sm:block space-y-1 overflow-y-auto max-h-[76px] pr-0.5">
-                ${dayEvents.slice(0, 3).map(ev => `
+              <div class="cell-events hidden sm:block space-y-1 overflow-y-auto max-h-[76px] pr-0.5" data-total="${dayEvents.length}">
+                ${dayEvents.slice(0, fit ? 8 : 3).map(ev => `
                   <div data-event-id="${ev.id}"
                     class="event-chip month-chip ${deadlineClass(ev)} ${stateClass(ev)} pl-1.5 pr-3 py-0.5 rounded-md text-[11px] leading-tight truncate flex items-center gap-1.5 bg-neutral-100/90 dark:bg-darkBg border border-neutral-200/50 dark:border-darkBorder hover:border-neutral-400 dark:hover:border-neutral-600 transition"
                     title="${escapeHtml(ev.title)}">
@@ -1164,9 +1298,9 @@
                     ${prioDot(ev, 'prio-sm')}
                   </div>
                 `).join('')}
-                ${dayEvents.length > 3 ? `
-                  <div class="text-[10px] font-medium text-neutral-400 dark:text-neutral-500 pl-1">
-                    +${dayEvents.length - 3} más
+                ${dayEvents.length > (fit ? 8 : 3) || fit ? `
+                  <div class="more-ev text-[10px] font-medium text-neutral-400 dark:text-neutral-500 pl-1" style="${fit && dayEvents.length <= 8 ? 'display:none' : ''}">
+                    +${dayEvents.length - (fit ? 8 : 3)} más
                   </div>
                 ` : ''}
               </div>
@@ -1179,13 +1313,83 @@
 
         html += `</div>`;
         calendarContainer.innerHTML = html;
+        if (fit) fitMonthChips();
       }
+
+      // Muestra solo los eventos que caben en cada casilla; el resto pasa a "+N más"
+      function fitMonthChips() {
+        document.querySelectorAll('.cell-events').forEach(box => {
+          const chips = [...box.querySelectorAll('.month-chip')];
+          const more = box.querySelector('.more-ev');
+          const total = Number(box.dataset.total) || chips.length;
+          chips.forEach(c => { c.style.display = ''; });
+          let shown = chips.length;
+          const upd = () => {
+            const hidden = total - shown;
+            if (more) { more.textContent = `+${hidden} más`; more.style.display = hidden > 0 ? '' : 'none'; }
+          };
+          upd();
+          while (shown > 0 && box.scrollHeight > box.clientHeight + 1) { shown--; chips[shown].style.display = 'none'; upd(); }
+        });
+      }
+      let fitTimer = 0;
+      window.addEventListener('resize', () => {
+        if (!document.body.classList.contains('fit-month')) return;
+        cancelAnimationFrame(fitTimer);
+        fitTimer = requestAnimationFrame(() => renderMonthView());
+      });
+
+      // --- VISTA NOTAS: el diario del mes (nota y estrellas de cada día) ---
+      function renderNotesView() {
+        const y = state.currentDate.getFullYear(), m = state.currentDate.getMonth();
+        const prefix = `${y}-${String(m + 1).padStart(2, '0')}-`;
+        const rows = diary.filter(r => r.date.startsWith(prefix) && ((r.note || '').trim() || r.stars > 0))
+          .sort((a, b) => a.date.localeCompare(b.date));
+        const rated = rows.filter(r => r.stars > 0);
+        const avg = rated.length ? (rated.reduce((t, r) => t + r.stars, 0) / rated.length).toFixed(1) : null;
+        const days = new Date(y, m + 1, 0).getDate();
+        const starsRow = (n) => `<span class="stars">` + [1, 2, 3, 4, 5].map(i => `<span class="star ${i <= n ? 'is-on' : ''}">★</span>`).join('') + '</span>';
+        const cards = rows.map(r => {
+          const d = parseDateStr(r.date);
+          const wd = DAYS_SHORT_ES[(d.getDay() + 6) % 7];
+          const weekend = d.getDay() === 0 || d.getDay() === 6;
+          const note = (r.note || '').trim();
+          return `<button type="button" data-note-date="${r.date}" class="note-card flex flex-col gap-2 p-4 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200/80 dark:border-darkBorder hover:border-neutral-400 dark:hover:border-neutral-600 transition">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-baseline gap-2">
+                <span class="text-2xl leading-none tracking-tight ${weekend ? 'text-red-600 dark:text-red-400' : ''}">${d.getDate()}</span>
+                <span class="text-[11px] uppercase tracking-wider ${weekend ? 'text-red-600 dark:text-red-400' : 'text-neutral-400 dark:text-neutral-500'}">${wd}</span>
+              </div>
+              ${starsRow(r.stars || 0)}
+            </div>
+            ${note ? `<p class="text-xs leading-relaxed whitespace-pre-wrap text-neutral-700 dark:text-neutral-300">${escapeHtml(note)}</p>` : `<p class="text-xs text-neutral-400 dark:text-neutral-500">Sin nota</p>`}
+          </button>`;
+        }).join('');
+        calendarContainer.innerHTML = `
+          <div class="px-5 py-3 border-b border-neutral-100 dark:border-darkBorder text-xs text-neutral-500 dark:text-neutral-400 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span>${rows.length} de ${days} días con registro</span>
+            ${avg ? `<span>Promedio <span class="font-medium text-neutral-800 dark:text-neutral-200">${avg}</span> <span style="color:#f59e0b">★</span></span>` : ''}
+            <span class="ml-auto hidden sm:inline">Toca una nota para abrir ese día</span>
+          </div>
+          <div class="p-4 sm:p-5 overflow-y-auto">
+            ${rows.length ? `<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">${cards}</div>`
+              : `<p class="py-16 text-center text-sm text-neutral-400 dark:text-neutral-500">No hay notas ni estrellas en este mes.</p>`}
+          </div>`;
+      }
+      calendarContainer.addEventListener('click', (e) => {
+        const card = e.target.closest('[data-note-date]');
+        if (!card) return;
+        state.selectedAgendaDateStr = card.dataset.noteDate;
+        state.currentDate = parseDateStr(card.dataset.noteDate);
+        state.view = isDesktop() ? 'month' : 'day';
+        localStorage.setItem(STORAGE_VIEW_KEY, state.view);
+        render();
+      });
 
       // --- VISTA SEMANAL ---
       function renderWeekView() {
         if (isDesktop()) return renderDetailedWeek(); // computador: solo columnas
-        if (state.weekMode === 2) return renderRotatedWeek();
-        renderBriefWeek(); // móvil: lista reducida u horizontal
+        renderBriefWeek(); // móvil: lista reducida
       }
 
       function briefEventHtml(ev) {
@@ -1210,36 +1414,6 @@
           </div>`;
         }).join('') + '</div>';
       }
-      function renderRotatedWeek() {
-        calendarContainer.innerHTML = '';
-        const rot = document.getElementById('rotView');
-        const b = 'px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-darkBorder';
-        rot.innerHTML = `<div class="flex items-center gap-2 p-2 text-xs border-b border-neutral-200 dark:border-darkBorder">
-            <button type="button" data-rot="prev" class="${b}">‹</button><button type="button" data-rot="next" class="${b}">›</button>
-            <span class="flex-1 font-medium truncate">${currentRangeLabel.textContent}</span>
-            <button type="button" data-rot="close" class="${b}">Cerrar ✕</button>
-          </div>
-          <div class="grid grid-cols-7 flex-1 min-h-0 divide-x divide-neutral-100 dark:divide-darkBorder">` + weekDays().map((d, i) => `
-            <div data-date="${toDateStr(d)}" class="day-cell flex flex-col min-h-0 min-w-0 p-1 cursor-pointer">
-              <div class="flex items-center justify-center gap-1 pb-1">${dayHeadHtml(d, i)}</div>
-              <div class="flex-1 overflow-y-auto space-y-1">${getEventsForDate(toDateStr(d)).map(ev => `
-                <div data-event-id="${ev.id}" class="event-chip ${deadlineClass(ev)} p-1 rounded-md bg-neutral-100 dark:bg-darkCard text-[10px] leading-tight break-words" style="border-left:3px solid ${evColor(ev)}">${prioDot(ev, 'prio-sm')}<div class="pr-2 ${stateClass(ev)}">${markHtml(ev)}${escapeHtml(ev.title)}</div>${actsHtml(ev, 'event', 'acts-sm')}</div>`).join('')}
-              </div>
-            </div>`).join('') + '</div>';
-      }
-      document.getElementById('rotView').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-rot]');
-        if (b) {
-          if (b.dataset.rot === 'close') setWeekMode(0);
-          else { state.currentDate.setDate(state.currentDate.getDate() + (b.dataset.rot === 'next' ? 7 : -7)); render(); }
-          return;
-        }
-        const chip = e.target.closest('.event-chip');
-        if (chip) { const ev = state.events.find(x => x.id === chip.dataset.eventId); if (ev) openEventModal(ev); return; }
-        const cell = e.target.closest('.day-cell');
-        if (cell) goToDay(cell.dataset.date);
-      });
-      function setWeekMode(m) { state.weekMode = m; localStorage.setItem('cal_week_mode', m); render(); }
       function goToDay(dateStr) {
         state.currentDate = parseDateStr(dateStr);
         state.selectedAgendaDateStr = dateStr;
@@ -1251,17 +1425,18 @@
       function renderPlainYear() {
         const year = state.currentDate.getFullYear();
         const now = new Date();
-        let html = '<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 p-3">';
+        // Celular: 3 columnas × 4 filas, de enero a diciembre sin scroll. Pantallas grandes: como antes.
+        let html = '<div class="grid grid-cols-3 gap-x-1.5 gap-y-2 p-1.5 md:gap-4 md:p-3 xl:grid-cols-4">';
         for (let m = 0; m < 12; m++) {
           const offset = (new Date(year, m, 1).getDay() + 6) % 7;
           const total = new Date(year, m + 1, 0).getDate();
-          html += `<div><button type="button" data-year-month="${m}" class="text-sm font-semibold capitalize mb-1">${MONTHS_ES[m]}</button>
-            <div class="grid grid-cols-7 text-center text-[11px] leading-6">
+          html += `<div class="min-w-0"><button type="button" data-year-month="${m}" class="text-[11px] md:text-sm font-semibold capitalize mb-0.5 md:mb-1 pl-0.5">${MONTHS_ES[m]}</button>
+            <div class="grid grid-cols-7 text-center text-[8px] leading-[14px] md:text-[11px] md:leading-6">
               ${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<span class="text-neutral-400">${x}</span>`).join('')}
               ${'<span></span>'.repeat(offset)}`;
           for (let n = 1; n <= total; n++) {
             const d = new Date(year, m, n);
-            html += `<button type="button" data-plain-day="${toDateStr(d)}" class="mx-auto w-6 h-6 rounded-full ${isSameDay(d, now) ? 'bg-red-600 text-white font-semibold' : ''}">${n}</button>`;
+            html += `<button type="button" data-plain-day="${toDateStr(d)}" class="mx-auto w-[15px] h-[15px] text-[9px] leading-[15px] md:w-6 md:h-6 md:text-[11px] md:leading-6 rounded-full ${isSameDay(d, now) ? 'bg-red-600 text-white font-semibold' : ''}">${n}</button>`;
           }
           html += '</div></div>';
         }
@@ -1403,6 +1578,11 @@
       }
       function starsHtml(date, cls) {
         const n = diaryOf(date).stars;
+        // en la cuadrícula del mes son solo de vista: se editan desde la nota del día
+        if (cls.includes('stars-cell')) {
+          return `<span class="stars ${cls}" aria-label="${n} de 5 estrellas">` + [1, 2, 3, 4, 5].map(i =>
+            `<span class="star ${i <= n ? 'is-on' : ''}" aria-hidden="true">★</span>`).join('') + '</span>';
+        }
         return `<span class="stars ${cls}">` + [1, 2, 3, 4, 5].map(i =>
           `<button type="button" class="star ${i <= n ? 'is-on' : ''}" data-star="${i}" data-star-date="${date}" aria-label="${i} de 5" aria-pressed="${i <= n}">★</button>`).join('') + '</span>';
       }
@@ -1432,31 +1612,8 @@
         document.getElementById('dayStars').innerHTML = starsHtml(date, 'stars-lg');
       }
 
-      function renderDayAgendaList() {
-        if (!state.selectedAgendaDateStr) return;
-        const events = getEventsForDate(state.selectedAgendaDateStr);
-
-        if (events.length === 0) {
-          dayAgendaList.innerHTML = `
-            <div class="py-10 text-center">
-              <p class="text-sm text-neutral-400 dark:text-neutral-500">No hay actividades agendadas para este día.</p>
-              <button type="button" id="emptyAgendaAddBtn" class="mt-3 px-3.5 py-1.5 rounded-lg border border-neutral-200 dark:border-darkBorder text-xs font-medium hover:bg-neutral-100 dark:hover:bg-darkHover transition">
-                + Agendar primer evento
-              </button>
-            </div>
-          `;
-          const emptyBtn = document.getElementById('emptyAgendaAddBtn');
-          if (emptyBtn) {
-            emptyBtn.addEventListener('click', () => {
-              const targetDate = state.selectedAgendaDateStr;
-              closeDayAgendaModal();
-              openEventModal(null, targetDate);
-            });
-          }
-          return;
-        }
-
-        dayAgendaList.innerHTML = events.map(ev => `
+      function agendaCardHtml(ev) {
+        return `
           <div data-agenda-card="${ev.id}" class="select-none p-3.5 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200/80 dark:border-darkBorder transition-opacity ${ev.done || ev.missed ? 'opacity-60' : ''}">
             ${prioDot(ev)}
             <div class="flex items-start gap-3 min-w-0">
@@ -1484,11 +1641,68 @@
               </div>
             </div>
           </div>
-        `).join('');
+        `;
+      }
+
+      // Recordatorio: fila compacta (título, hora y botones pequeños)
+      function reminderCardHtml(ev) {
+        return `
+          <div data-agenda-card="${ev.id}" class="select-none relative flex items-center gap-2 pl-2.5 pr-1 py-1.5 rounded-lg bg-white dark:bg-darkCard border border-neutral-200/80 dark:border-darkBorder transition-opacity ${isDeadline(ev) && !ev.done ? 'ring-1 ring-red-300 dark:ring-red-900' : ''} ${ev.done || ev.missed ? 'opacity-60' : ''}" ${ev.notes ? `title="${escapeAttr(ev.notes)}"` : ''}>
+            <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${evColor(ev)}"></span>
+            <div class="min-w-0 flex-1">
+              <p class="text-[11px] leading-snug font-medium truncate ${ev.done ? 'line-through text-neutral-400' : 'text-neutral-800 dark:text-neutral-200'}">${markHtml(ev)}${escapeHtml(ev.title)}</p>
+              <p class="text-[10px] font-mono text-neutral-400 dark:text-neutral-500">${ev.allDay ? 'Todo el día' : `${ev.startTime || '--:--'}${ev.endTime ? ' - ' + ev.endTime : ''}`}</p>
+            </div>
+            ${actsHtml(ev, 'event', 'acts-sm')}
+            <button type="button" data-agenda-edit="${ev.id}" title="Editar" class="p-1 rounded-md text-neutral-400 hover:text-neutral-900 hover:bg-neutral-200/60 dark:hover:text-white dark:hover:bg-darkHover transition">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+            </button>
+            <button type="button" data-agenda-delete="${ev.id}" title="Eliminar" class="p-1 rounded-md text-neutral-400 hover:text-red-600 hover:bg-red-50 dark:hover:text-red-400 dark:hover:bg-red-950/30 transition">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </div>
+        `;
+      }
+
+      function renderDayAgendaList() {
+        if (!state.selectedAgendaDateStr) return;
+        const events = getEventsForDate(state.selectedAgendaDateStr);
+        const todo = events.filter(ev => !isReminder(ev));
+        const rems = events.filter(isReminder);
+        const remBox = document.getElementById('dayRemindersBox');
+        document.getElementById('dayTasksCount').textContent = todo.length ? `${todo.filter(ev => ev.done).length}/${todo.length}` : '';
+        document.getElementById('dayRemCount').textContent = rems.length ? String(rems.length) : '';
+        remBox.classList.toggle('hidden', rems.length === 0);
+        dayRemindersList.innerHTML = rems.map(reminderCardHtml).join('');
+
+        if (events.length === 0) {
+          dayAgendaList.innerHTML = `
+            <div class="py-10 text-center">
+              <p class="text-sm text-neutral-400 dark:text-neutral-500">No hay actividades agendadas para este día.</p>
+              <button type="button" id="emptyAgendaAddBtn" class="mt-3 px-3.5 py-1.5 rounded-lg border border-neutral-200 dark:border-darkBorder text-xs font-medium hover:bg-neutral-100 dark:hover:bg-darkHover transition">
+                + Agendar primer evento
+              </button>
+            </div>
+          `;
+          const emptyBtn = document.getElementById('emptyAgendaAddBtn');
+          if (emptyBtn) {
+            emptyBtn.addEventListener('click', () => {
+              const targetDate = state.selectedAgendaDateStr;
+              closeDayAgendaModal();
+              openEventModal(null, targetDate);
+            });
+          }
+          return;
+        }
+        if (todo.length === 0) {
+          dayAgendaList.innerHTML = `<p class="py-6 text-center text-sm text-neutral-400 dark:text-neutral-500">Nada por hacer este día.</p>`;
+          return;
+        }
+        dayAgendaList.innerHTML = todo.map(agendaCardHtml).join('');
       }
 
       // Acciones dentro del modal de agenda del día
-      dayAgendaList.addEventListener('click', (e) => {
+      const onAgendaClick = (e) => {
         const editBtn = e.target.closest('[data-agenda-edit]');
         if (editBtn) {
           const ev = state.events.find(item => item.id === editBtn.dataset.agendaEdit);
@@ -1508,7 +1722,9 @@
           render();
           showToast('Evento eliminado');
         }
-      });
+      };
+      dayAgendaList.addEventListener('click', onAgendaClick);
+      dayRemindersList.addEventListener('click', onAgendaClick);
 
       dayAgendaAddBtn.addEventListener('click', () => {
         const targetDate = state.selectedAgendaDateStr;
@@ -1677,8 +1893,8 @@
         URL.revokeObjectURL(url);
       }
 
-      exportJsonBtn.addEventListener('click', () => {
-        const exportData = {
+      function buildBackup() {
+        return {
           app: 'Calendario Minimalista',
           exportedAt: new Date().toISOString(),
           events: state.events,
@@ -1687,8 +1903,45 @@
           lists,
           cats: customCats,
           log,
-          diary
+          diary,
+          catKinds
         };
+      }
+
+      // --- RESPALDO AUTOMÁTICO: una descarga JSON los domingos desde las 8 p.m. (con la app abierta, o al abrirla después de esa hora) ---
+      const AUTO_ON_KEY = 'cal_autobackup_on', AUTO_LAST_KEY = 'cal_autobackup_last';
+      const autoBackupOn = () => { try { return localStorage.getItem(AUTO_ON_KEY) !== '0'; } catch (e) { return true; } };
+      function updateAutoBackupLabel() {
+        const el = document.getElementById('autoBackupState');
+        if (el) el.textContent = autoBackupOn() ? 'Activado' : 'Apagado';
+      }
+      function runAutoBackup() {
+        if (!autoBackupOn()) return;
+        const now = new Date();
+        if (now.getDay() !== 0 || now.getHours() < 20) return; // solo domingos, desde las 8 p.m.
+        const today = toDateStr(now);
+        let last = '';
+        try { last = localStorage.getItem(AUTO_LAST_KEY) || ''; } catch (e) { return; }
+        if (last === today) return;
+        if (!state.events.length && !tasks.length && !diary.length) return; // nada que respaldar todavía
+        try {
+          triggerDownload(JSON.stringify(buildBackup(), null, 2), `calendario-respaldo-auto-${today}.json`, 'application/json');
+          localStorage.setItem(AUTO_LAST_KEY, today);
+          showToast('Respaldo automático descargado');
+        } catch (e) { /* si el navegador lo bloquea, se reintenta en el siguiente aviso */ }
+      }
+      document.getElementById('autoBackupBtn').addEventListener('click', () => {
+        try { localStorage.setItem(AUTO_ON_KEY, autoBackupOn() ? '0' : '1'); } catch (e) { /* sin almacenamiento */ }
+        updateAutoBackupLabel();
+        dataDropdown.classList.add('hidden');
+        showToast(autoBackupOn() ? 'Respaldo automático activado' : 'Respaldo automático apagado');
+        if (autoBackupOn()) runAutoBackup();
+      });
+      updateAutoBackupLabel();
+      setInterval(runAutoBackup, 60 * 1000);
+
+      exportJsonBtn.addEventListener('click', () => {
+        const exportData = buildBackup();
         const filename = `calendario-respaldo-${toDateStr(new Date())}.json`;
         triggerDownload(JSON.stringify(exportData, null, 2), filename, 'application/json');
         dataDropdown.classList.add('hidden');
@@ -1788,6 +2041,10 @@
                 customCats = Array.from(cm.values());
                 saveCats();
               }
+              if (parsed.catKinds && typeof parsed.catKinds === 'object' && !Array.isArray(parsed.catKinds)) {
+                Object.keys(parsed.catKinds).forEach(k => { if (parsed.catKinds[k] === 'task' || parsed.catKinds[k] === 'rem') catKinds[k] = parsed.catKinds[k]; });
+                saveKinds();
+              }
               if (parsed.goals && typeof parsed.goals === 'object') {
                 goals = Object.assign({}, goals, parsed.goals);
                 goalsAdded = Object.values(parsed.goals).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0);
@@ -1828,7 +2085,7 @@
       prevBtn.addEventListener('click', () => {
         if (state.view === 'year') {
           state.currentDate.setFullYear(state.currentDate.getFullYear() - 1);
-        } else if (state.view === 'month') {
+        } else if (state.view === 'month' || state.view === 'notes') {
           state.currentDate.setMonth(state.currentDate.getMonth() - 1);
         } else {
           state.currentDate.setDate(state.currentDate.getDate() - (state.view === 'day' ? 1 : 7));
@@ -1839,7 +2096,7 @@
       nextBtn.addEventListener('click', () => {
         if (state.view === 'year') {
           state.currentDate.setFullYear(state.currentDate.getFullYear() + 1);
-        } else if (state.view === 'month') {
+        } else if (state.view === 'month' || state.view === 'notes') {
           state.currentDate.setMonth(state.currentDate.getMonth() + 1);
         } else {
           state.currentDate.setDate(state.currentDate.getDate() + (state.view === 'day' ? 1 : 7));
@@ -1864,7 +2121,7 @@
           } else if (Date.now() - lastCycle > 450) {
             // tocar otra vez la vista activa (o doble clic) alterna sus presentaciones
             lastCycle = Date.now();
-            if (v === 'week') { if (!isDesktop()) setWeekMode(state.weekMode === 2 ? 0 : 2); return; }
+            if (v === 'week') return;
             if (v === 'year') { state.yearMode = (state.yearMode + 1) % 2; localStorage.setItem('cal_year_mode', state.yearMode); }
           }
           render();
@@ -1935,7 +2192,29 @@
         });
         if (!lists.some(l => l.key === activeList)) activeList = lists[0].key;
       }
-      function visibleTasks() { return isDesktop() ? tasks.slice() : tasks.filter(t => t.status === activeList); }
+      // Listas elegidas con el botón "Elegir" (solo en la vista Tareas).
+      // undefined = sin elegir aún (celular: la lista activa; computador: todas) · null = todas · arreglo = esas listas
+      const TASK_LISTS_KEY = 'cal_task_lists_v1';
+      let taskLists;
+      try {
+        const raw = JSON.parse(localStorage.getItem(TASK_LISTS_KEY));
+        taskLists = raw === 'all' ? null : (Array.isArray(raw) ? raw : undefined);
+      } catch (e) { taskLists = undefined; }
+      function saveTaskLists() { try { localStorage.setItem(TASK_LISTS_KEY, JSON.stringify(taskLists === null ? 'all' : taskLists)); } catch (e) { /* sin almacenamiento */ } }
+      function chosenListKeys() {
+        const all = lists.map(l => l.key);
+        if (taskLists === undefined) return isDesktop() ? all : all.filter(k => k === activeList);
+        if (taskLists === null) return all;
+        return all.filter(k => taskLists.includes(k));
+      }
+      function visibleTasks() { const keys = chosenListKeys(); return tasks.filter(t => keys.includes(t.status)); }
+      function toggleTaskList(key) {
+        const all = lists.map(l => l.key);
+        const now = chosenListKeys();
+        taskLists = now.includes(key) ? now.filter(k => k !== key) : now.concat(key);
+        if (all.every(k => taskLists.includes(k))) taskLists = null;
+        saveTaskLists(); render();
+      }
 
       function yearGoalStats(year) {
         let total = 0, done = 0;
@@ -1974,7 +2253,7 @@
         if (old) old.querySelectorAll('[data-col]').forEach(c => { tops[c.dataset.col] = c.scrollTop; });
         calendarContainer.innerHTML = `
           <div data-board class="flex items-start gap-3 p-3 overflow-x-auto">
-            ${lists.map(l => `
+            ${lists.filter(l => chosenListKeys().includes(l.key)).map(l => `
               <section data-drop="${l.key}" class="flex-1 min-w-[260px] max-w-[420px] flex flex-col rounded-xl border border-neutral-200/80 dark:border-darkBorder">
                 <div class="flex items-center gap-2 px-3 pt-3">
                   <h3 class="flex-1 min-w-0 truncate text-sm font-semibold">${escapeHtml(l.label)}</h3>
@@ -1998,21 +2277,21 @@
       function renderTasksView() {
         normalizeTasks();
         if (isDesktop()) { updateEventCounter(); return renderTasksBoard(); }
-        const items = visibleTasks();
-        const ordered = pendingFirst(items);
         updateEventCounter();
+        const chosen = lists.filter(l => chosenListKeys().includes(l.key));
         calendarContainer.innerHTML = `
-          <div class="flex flex-wrap items-center gap-1.5 p-3 border-b border-neutral-100 dark:border-darkBorder">
-            ${lists.map(l => `<button type="button" data-list-tab="${l.key}" class="px-3 py-1.5 rounded-full text-xs font-medium ${l.key === activeList ? 'bg-neutral-900 text-white dark:bg-white dark:text-black' : 'bg-neutral-100 dark:bg-darkBg text-neutral-500'}">${escapeHtml(l.label)}</button>`).join('')}
-            <button type="button" data-list-new title="Nueva lista" class="w-8 h-8 rounded-full border border-dashed border-neutral-300 dark:border-darkBorder">+</button>
-          </div>
-          <div class="w-full max-w-2xl mx-auto p-3 flex flex-col gap-2 min-h-[420px]">
-            <div class="flex items-center justify-end gap-3 text-[11px] text-neutral-500">
-              <button type="button" data-list-rename>Renombrar lista</button>
-              ${lists.length > 1 ? '<button type="button" data-list-del class="text-red-500">Borrar lista</button>' : ''}
-            </div>
-            <input type="text" data-task-add="${activeList}" placeholder="+ Nueva tarea" class="w-full px-3 py-2 rounded-xl text-sm bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none" />
-            ${ordered.map(taskCardHtml).join('')}
+          <div class="w-full max-w-2xl mx-auto p-3 flex flex-col gap-6 min-h-[420px]">
+            ${chosen.length ? chosen.map(l => `
+              <section class="flex flex-col gap-2">
+                <h3 class="flex items-baseline gap-2 px-1 text-sm font-semibold"><span class="truncate">${escapeHtml(l.label)}</span><span class="text-[11px] font-normal text-neutral-400">${tasks.filter(t => t.status === l.key && !t.done).length}</span></h3>
+                <input type="text" data-task-add="${l.key}" placeholder="+ Nueva tarea" class="w-full px-3 py-2 rounded-xl text-sm bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none" />
+                ${pendingFirst(tasks.filter(t => t.status === l.key)).map(taskCardHtml).join('')}
+                <div class="flex items-center justify-end gap-5 pt-3 mt-1 border-t border-neutral-100 dark:border-darkBorder text-[11px] text-neutral-400 dark:text-neutral-500">
+                  <button type="button" data-list-rename="${l.key}">Renombrar lista</button>
+                  ${lists.length > 1 ? `<button type="button" data-list-del="${l.key}" class="text-red-400">Borrar lista</button>` : ''}
+                </div>
+              </section>`).join('') : '<p class="py-16 text-center text-sm text-neutral-400 dark:text-neutral-500">No hay listas elegidas. Usa "Elegir" para mostrarlas.</p>'}
+            <button type="button" data-list-new class="self-center px-4 py-2 rounded-xl border border-dashed border-neutral-300 dark:border-darkBorder text-xs text-neutral-500">+ Nueva lista</button>
           </div>`;
       }
 
@@ -2135,6 +2414,7 @@
           if (!label) return;
           const key = 'l' + Date.now().toString(36);
           lists.push({ key, label });
+          if (Array.isArray(taskLists)) { taskLists.push(key); saveTaskLists(); }
           saveLists(); setActiveList(key);
           return;
         }
@@ -2153,6 +2433,7 @@
           if (!window.confirm(`¿Borrar la lista "${gone.label}"? Sus tareas pasan a "${rest[0].label}".`)) return;
           tasks.forEach(t => { if (t.status === gone.key) t.status = rest[0].key; });
           lists = rest;
+          if (Array.isArray(taskLists)) { taskLists = taskLists.filter(k => k !== gone.key); saveTaskLists(); }
           saveLists(); saveTasks(); setActiveList(gone.key === activeList ? rest[0].key : activeList);
           showToast('Lista eliminada');
           return;
@@ -2275,16 +2556,18 @@
       taskModal.addEventListener('click', (e) => { if (e.target === taskModal) closeTaskModal(); });
 
       // --- Doble clic en un evento del panel: marcar como hecho ---
-      dayAgendaList.addEventListener('dblclick', (e) => {
+      const onAgendaDblClick = (e) => {
         if (e.target.closest('button')) return;
         const card = e.target.closest('[data-agenda-card]');
         if (!card) return;
         setStatus('event', card.dataset.agendaCard, 'done');
-      });
+      };
+      dayAgendaList.addEventListener('dblclick', onAgendaDblClick);
+      dayRemindersList.addEventListener('dblclick', onAgendaDblClick);
 
       // --- Teclado: 1 semana · 2 mes · 3 año · 4 tareas · flechas entre días ---
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') { closeTaskModal(); if (!isDesktop() && state.view === 'week' && state.weekMode === 2) setWeekMode(0); return; }
+        if (e.key === 'Escape') { closeTaskModal(); return; }
         if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
         const ae = document.activeElement;
         const typing = ae && (['INPUT', 'TEXTAREA', 'SELECT'].includes(ae.tagName) || ae.isContentEditable);
@@ -2293,8 +2576,8 @@
 
         if (e.key === 'Escape') return;
         const viewKeys = isDesktop()
-          ? { '1': 'week', '2': 'month', '3': 'year', '4': 'tasks' }
-          : { '1': 'day', '2': 'week', '3': 'month', '4': 'year', '5': 'tasks' };
+          ? { '1': 'week', '2': 'month', '3': 'year', '4': 'tasks', '5': 'notes' }
+          : { '1': 'day', '2': 'week', '3': 'month', '4': 'year', '5': 'tasks', '6': 'notes' };
         if (viewKeys[e.key]) {
           e.preventDefault();
           if (state.selectedAgendaDateStr) state.currentDate = parseDateStr(state.selectedAgendaDateStr);
@@ -2328,6 +2611,11 @@
         if (k === 's') exportJsonBtn.click(); else importJsonInput.click();
       }, true);
 
+      document.getElementById('statsMenuBtn').addEventListener('click', () => {
+        dataDropdown.classList.add('hidden');
+        document.getElementById('statsBtn').click();
+      });
+
       // --- PANTALLA COMPLETA ---
       document.getElementById('fullscreenBtn').addEventListener('click', () => {
         dataDropdown.classList.add('hidden');
@@ -2339,34 +2627,32 @@
       // --- AVISOS (mientras la app está abierta) ---
       const canNotify = () => 'Notification' in window && Notification.permission === 'granted';
       function sendNotice(title, body, tag) {
-        const options = { body, tag, icon: 'icon-192.png' };
+        const options = { body, tag, icon: 'icon-192.png', vibrate: [200, 100, 200] };
         const fallback = () => { try { new Notification(title, options); } catch (e) { showToast(title); } };
         if (navigator.serviceWorker && navigator.serviceWorker.controller) {
           navigator.serviceWorker.ready.then(r => r.showNotification(title, options)).catch(fallback);
         } else fallback();
       }
+      // Un aviso por cada evento con horario: 10 min antes, y si abres la app tarde, hasta 30 min después de la hora.
       function checkNotices() {
         if (!canNotify()) return;
         const now = new Date(), today = toDateStr(now);
         let sent = {};
         try { sent = JSON.parse(localStorage.getItem('cal_notified')) || {}; } catch (e) {}
         if (sent.day !== today) sent = { day: today, ids: [] };
-        const pending = state.events.filter(ev => ev.date === today && !ev.done && !ev.missed);
-        if (!sent.ids.includes('resumen') && pending.length) {
-          const limits = pending.filter(isDeadline).map(ev => ev.title);
-          sendNotice(`Hoy tienes ${pending.length} pendientes`, limits.length ? 'Fecha límite: ' + limits.join(', ') : pending.slice(0, 3).map(ev => ev.title).join(' · '), 'resumen');
-          sent.ids.push('resumen');
-        }
         const minutes = now.getHours() * 60 + now.getMinutes();
-        pending.filter(ev => !ev.allDay && ev.startTime).forEach(ev => {
+        let changed = false;
+        state.events.filter(ev => ev.date === today && !ev.done && !ev.missed && !ev.allDay && /^\d{1,2}:\d{2}$/.test(ev.startTime || '')).forEach(ev => {
           const [h, m] = ev.startTime.split(':').map(Number);
-          const left = h * 60 + m - minutes;
-          if (left <= 10 && left >= -5 && !sent.ids.includes(ev.id)) {
-            sendNotice(ev.title, 'A las ' + ev.startTime, ev.id);
+          const left = h * 60 + m - minutes; // minutos que faltan (negativo = ya empezó)
+          if (left <= 10 && left >= -30 && !sent.ids.includes(ev.id)) {
+            const when = left > 1 ? `En ${left} min · ${ev.startTime}` : left >= -1 ? `Ahora · ${ev.startTime}` : `Empezó hace ${-left} min · ${ev.startTime}`;
+            sendNotice(ev.title, when, ev.id + '-' + today);
             sent.ids.push(ev.id);
+            changed = true;
           }
         });
-        localStorage.setItem('cal_notified', JSON.stringify(sent));
+        if (changed || sent.day !== today) { try { localStorage.setItem('cal_notified', JSON.stringify(sent)); } catch (e) { /* sin almacenamiento */ } }
       }
       document.getElementById('notifyBtn').addEventListener('click', () => {
         dataDropdown.classList.add('hidden');
@@ -2583,6 +2869,7 @@
       normalizeTasks();
       renderCategoryUI();
       render();
+      setTimeout(runAutoBackup, 1500);
     })();
   </script>
 
