@@ -118,6 +118,16 @@
     .prio-sm { top:3px; right:3px; width:4px; height:4px; }
     .is-deadline .prio { box-shadow:0 0 0 1px #fff; }
 
+    /* Estrellas de productividad */
+    .stars { display:inline-flex; line-height:1; }
+    .star { color:#c4c4c4; font-size:13px; padding:2px 0; width:13px; text-align:center; }
+    .dark .star { color:#555; }
+    .star.is-on, .dark .star.is-on { color:#f59e0b; }
+    .stars-lg .star { font-size:26px; width:34px; }
+    /* En el celular las del mes son solo de vista: se marcan abajo, en la nota */
+    @media (max-width: 639px) { .stars-cell { pointer-events:none; } .stars-cell .star { font-size:9px; width:9px; padding:0; } }
+    @media (min-width: 1024px) and (max-width: 1279px) { .stars-cell .star { font-size:11px; width:11px; } }
+
     /* Input color nativo limpio */
     input[type="color"] {
       -webkit-appearance: none;
@@ -265,6 +275,13 @@
         </button>
       </div>
       <div id="dayAgendaList" class="p-5 overflow-y-auto space-y-3 flex-1 min-h-[160px]"></div>
+      <div class="shrink-0 px-5 py-4 border-t border-neutral-100 dark:border-darkBorder">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <label for="dayNoteInput" class="text-xs font-semibold">Nota</label>
+          <span id="dayStars"></span>
+        </div>
+        <textarea id="dayNoteInput" rows="3" placeholder="¿Cómo te fue en el día?" class="w-full px-3 py-2 rounded-xl text-base sm:text-xs resize-y bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-500"></textarea>
+      </div>
     </aside>
   </main>
 
@@ -1128,11 +1145,11 @@
             <div data-date="${dateStr}"
               class="day-cell ${hasDeadline(dayEvents) ? 'has-deadline' : ''} group min-h-[58px] sm:min-h-[124px] p-1 sm:p-2.5 flex flex-col cursor-pointer transition-colors hover:bg-neutral-50/90 dark:hover:bg-darkHover/60 ${!isCurrentMonth ? 'opacity-40' : ''} ${dateStr === state.selectedAgendaDateStr ? 'bg-neutral-100/80 dark:bg-darkHover/70' : ''}">
               
-              <div class="flex items-start justify-center sm:justify-between mb-0.5 sm:mb-1.5">
+              <div class="flex flex-col items-center sm:flex-row sm:flex-wrap sm:justify-between mb-0.5 sm:mb-1.5">
                 <span class="w-7 h-7 sm:w-9 sm:h-9 flex items-center justify-center rounded-full text-[1rem] sm:text-[1.4rem] leading-none tracking-tight ${numberColorClass}">
                   ${cellDate.getDate()}
                 </span>
-                
+                ${starsHtml(dateStr, 'stars-cell')}
               </div>
 
               <div class="hidden sm:block space-y-1 overflow-y-auto max-h-[76px] pr-0.5">
@@ -1373,10 +1390,46 @@
 
       function closeDayAgendaModal() { /* el panel no se cierra */ }
 
+      // --- NOTA DEL DÍA Y ESTRELLAS (un registro por fecha) ---
+      const STORAGE_DIARY_KEY = 'minimal_calendar_diary_v1';
+      let diary = [];
+      try { diary = JSON.parse(localStorage.getItem(STORAGE_DIARY_KEY)) || []; } catch (e) { diary = []; }
+      const diaryOf = (date) => diary.find(r => r.date === date) || { note: '', stars: 0 };
+      function writeDiary(date, change) {
+        const old = diaryOf(date);
+        const rec = { id: date, date, note: old.note, stars: old.stars, ...change, at: new Date().toISOString() };
+        diary = diary.filter(r => r.date !== date).concat(rec);
+        try { localStorage.setItem(STORAGE_DIARY_KEY, JSON.stringify(diary)); notifySync('diary'); } catch (e) { showToast('Error al guardar la nota'); }
+      }
+      function starsHtml(date, cls) {
+        const n = diaryOf(date).stars;
+        return `<span class="stars ${cls}">` + [1, 2, 3, 4, 5].map(i =>
+          `<button type="button" class="star ${i <= n ? 'is-on' : ''}" data-star="${i}" data-star-date="${date}" aria-label="${i} de 5" aria-pressed="${i <= n}">★</button>`).join('') + '</span>';
+      }
+      const dayNoteInput = document.getElementById('dayNoteInput');
+      dayNoteInput.addEventListener('input', () => writeDiary(dayNoteInput.dataset.date, { note: dayNoteInput.value }));
+      // Tocar la misma estrella otra vez las borra
+      document.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-star]');
+        if (!b) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const date = b.dataset.starDate, n = Number(b.dataset.star);
+        writeDiary(date, { stars: diaryOf(date).stars === n ? 0 : n });
+        render();
+      }, true);
+
       function updateDayPanel() {
         if (!state.selectedAgendaDateStr) state.selectedAgendaDateStr = toDateStr(new Date());
         dayAgendaTitle.textContent = formatLongDateEs(state.selectedAgendaDateStr);
         renderDayAgendaList();
+        const date = state.selectedAgendaDateStr;
+        // no pisar lo que se está escribiendo
+        if (dayNoteInput.dataset.date !== date || document.activeElement !== dayNoteInput) {
+          dayNoteInput.dataset.date = date;
+          dayNoteInput.value = diaryOf(date).note;
+        }
+        document.getElementById('dayStars').innerHTML = starsHtml(date, 'stars-lg');
       }
 
       function renderDayAgendaList() {
@@ -1633,7 +1686,8 @@
           goals,
           lists,
           cats: customCats,
-          log
+          log,
+          diary
         };
         const filename = `calendario-respaldo-${toDateStr(new Date())}.json`;
         triggerDownload(JSON.stringify(exportData, null, 2), filename, 'application/json');
@@ -1718,6 +1772,11 @@
               if (Array.isArray(parsed.lists) && parsed.lists.length >= 1) {
                 lists = parsed.lists;
                 saveLists();
+              }
+              if (Array.isArray(parsed.diary)) {
+                diary = mergeLog(diary, parsed.diary);
+                localStorage.setItem(STORAGE_DIARY_KEY, JSON.stringify(diary));
+                notifySync('diary');
               }
               if (Array.isArray(parsed.log)) {
                 log = mergeLog(log, parsed.log);
@@ -2492,14 +2551,16 @@
       // --- PUENTE PARA LA SINCRONIZACIÓN (Firebase) ---
       // El módulo de abajo usa esto para leer/escribir datos y enterarse de los cambios.
       const sync = {
-        cols: ['events', 'tasks', 'goals', 'lists', 'cats', 'log'],
+        cols: ['events', 'tasks', 'goals', 'lists', 'cats', 'log', 'diary'],
         mergeLog,
         get(col) {
           if (col === 'log') return log;
+          if (col === 'diary') return diary;
           return col === 'events' ? state.events : col === 'tasks' ? tasks : col === 'goals' ? goals : col === 'cats' ? customCats : lists;
         },
         set(col, val) {
-          if (col === 'log') { log = val; localStorage.setItem(STORAGE_LOG_KEY, JSON.stringify(val)); }
+          if (col === 'diary') { diary = val; localStorage.setItem(STORAGE_DIARY_KEY, JSON.stringify(val)); }
+          else if (col === 'log') { log = val; localStorage.setItem(STORAGE_LOG_KEY, JSON.stringify(val)); }
           else if (col === 'events') { state.events = val; localStorage.setItem(STORAGE_EVENTS_KEY, JSON.stringify(val)); }
           else if (col === 'tasks') { tasks = val; localStorage.setItem(STORAGE_TASKS_KEY, JSON.stringify(val)); }
           else if (col === 'goals') { goals = val; localStorage.setItem(STORAGE_GOALS_KEY, JSON.stringify(val)); }
@@ -2623,7 +2684,7 @@
 
     // Primera vez que este dispositivo se sincroniza: se unen los datos de ambos lados.
     function merge(col, local, remote) {
-      if (col === 'log') return S.mergeLog(Array.isArray(local) ? local : [], remote);
+      if (col === 'log' || col === 'diary') return S.mergeLog(Array.isArray(local) ? local : [], remote);
       if (col === 'events' || col === 'tasks' || col === 'cats') {
         const m = new Map();
         const kid = (x) => x && (x.id || x.key);
@@ -2675,7 +2736,7 @@
       const first = !localStorage.getItem(firstKey);
       let result;
       if (remote === null) result = local;                 // la nube está vacía: se sube lo de este dispositivo
-      else if (first || col === 'log') result = merge(col, local, remote);  // primera vez (y el registro siempre): unir
+      else if (first || col === 'log' || col === 'diary') result = merge(col, local, remote);  // primera vez (y el registro siempre): unir
       else if (dirty[col]) result = local;                 // hay cambios locales sin enviar: ganan
       else result = remote;                                // normal: manda la nube
       try { localStorage.setItem(firstKey, '1'); } catch (e) {}
