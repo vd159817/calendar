@@ -137,6 +137,10 @@
       body.fit-month #dayPanel { position:static !important; align-self:stretch !important; max-height:none !important; }
     }
     .note-card { text-align:left; }
+    /* Finanzas del día: +ganado / -gastado */
+    .fin-cell { font-size:11px; line-height:1; font-variant-numeric:tabular-nums; padding:3px 2px 0; pointer-events:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .fin-pos { color:#059669; } .fin-neg { color:#dc2626; } .fin-sep { color:#8a8a8a; }
+    .dark .fin-pos { color:#34d399; } .dark .fin-neg { color:#f87171; }
 
     /* Input color nativo limpio */
     input[type="color"] {
@@ -310,6 +314,13 @@
           <span id="dayRemCount" class="text-[11px] text-neutral-400 dark:text-neutral-500"></span>
         </div>
         <div id="dayRemindersList" class="px-5 pb-3 space-y-1.5 overflow-y-auto max-h-[26vh]"></div>
+      </div>
+      <div id="dayFinBox" class="shrink-0 px-5 py-4 border-t border-neutral-100 dark:border-darkBorder">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <label for="dayFinInput" class="text-xs font-semibold">Finanzas</label>
+          <span id="dayFinBalance" class="text-xs font-medium tabular-nums"></span>
+        </div>
+        <textarea id="dayFinInput" rows="3" placeholder="-10 coca&#10;+500 venta" spellcheck="false" class="w-full px-3 py-2 rounded-xl text-base sm:text-xs resize-y bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-500"></textarea>
       </div>
       <div class="shrink-0 px-5 py-4 border-t border-neutral-100 dark:border-darkBorder">
         <div class="flex items-center justify-between gap-2 mb-2">
@@ -1304,6 +1315,7 @@
                   </div>
                 ` : ''}
               </div>
+              <div class="hidden sm:block mt-auto fin-cell" data-fin-cell="${dateStr}">${finCellHtml(dateStr)}</div>
               <div class="sm:hidden flex flex-wrap justify-center content-start gap-0.5 px-0.5">
                 ${dayEvents.slice(0, 6).map(ev => `<span class="w-1.5 h-1.5 rounded-full" style="background-color: ${evColor(ev)}"></span>`).join('')}
               </div>
@@ -1572,10 +1584,31 @@
       const diaryOf = (date) => diary.find(r => r.date === date) || { note: '', stars: 0 };
       function writeDiary(date, change) {
         const old = diaryOf(date);
-        const rec = { id: date, date, note: old.note, stars: old.stars, ...change, at: new Date().toISOString() };
+        const rec = { id: date, date, note: old.note, stars: old.stars, ...(old.fin ? { fin: old.fin } : {}), ...change, at: new Date().toISOString() };
         diary = diary.filter(r => r.date !== date).concat(rec);
         try { localStorage.setItem(STORAGE_DIARY_KEY, JSON.stringify(diary)); notifySync('diary'); } catch (e) { showToast('Error al guardar la nota'); }
       }
+      // --- FINANZAS DEL DÍA: una línea por movimiento, "-10 coca" (gasto) o "+500 venta" (ingreso) ---
+      function parseFin(text) {
+        const out = { gain: 0, spent: 0, items: [] };
+        String(text || '').split('\n').forEach(line => {
+          const m = line.match(/^\s*([+\-−–])\s*\$?\s*(\d+(?:[.,]\d+)?)\s*(.*)$/);
+          if (!m) return;
+          const amount = parseFloat(m[2].replace(',', '.'));
+          if (!isFinite(amount)) return;
+          const income = m[1] === '+';
+          if (income) out.gain += amount; else out.spent += amount;
+          out.items.push({ type: income ? 'ingreso' : 'gasto', amount, concept: m[3].trim() });
+        });
+        return out;
+      }
+      const fmtMoney = (n) => (Math.round(n * 100) / 100).toLocaleString('es-MX', { maximumFractionDigits: 2 });
+      function finHtml(date) {
+        const f = parseFin(diaryOf(date).fin);
+        if (!f.items.length) return '';
+        return `<span class="fin-pos">+${fmtMoney(f.gain)}</span><span class="fin-sep">/</span><span class="fin-neg">-${fmtMoney(f.spent)}</span>`;
+      }
+      const finCellHtml = finHtml;
       function starsHtml(date, cls) {
         const n = diaryOf(date).stars;
         // en la cuadrícula del mes son solo de vista: se editan desde la nota del día
@@ -1588,6 +1621,14 @@
       }
       const dayNoteInput = document.getElementById('dayNoteInput');
       dayNoteInput.addEventListener('input', () => writeDiary(dayNoteInput.dataset.date, { note: dayNoteInput.value }));
+      const dayFinInput = document.getElementById('dayFinInput');
+      dayFinInput.addEventListener('input', () => {
+        const date = dayFinInput.dataset.date;
+        writeDiary(date, { fin: dayFinInput.value });
+        document.getElementById('dayFinBalance').innerHTML = finHtml(date);
+        const cell = document.querySelector(`[data-fin-cell="${date}"]`);
+        if (cell) cell.innerHTML = finHtml(date);
+      });
       // Tocar la misma estrella otra vez las borra
       document.addEventListener('click', (e) => {
         const b = e.target.closest('[data-star]');
@@ -1610,6 +1651,13 @@
           dayNoteInput.value = diaryOf(date).note;
         }
         document.getElementById('dayStars').innerHTML = starsHtml(date, 'stars-lg');
+        // finanzas: solo en la vista mensual
+        document.getElementById('dayFinBox').classList.toggle('hidden', state.view !== 'month');
+        if (dayFinInput.dataset.date !== date || document.activeElement !== dayFinInput) {
+          dayFinInput.dataset.date = date;
+          dayFinInput.value = diaryOf(date).fin || '';
+        }
+        document.getElementById('dayFinBalance').innerHTML = finHtml(date);
       }
 
       function agendaCardHtml(ev) {
