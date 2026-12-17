@@ -2468,7 +2468,7 @@
         const bands = ['#E095BC', '#B5C7B1', '#F4C096', '#8FD0D8'];
         const tint = (c, n) => `color-mix(in srgb, ${c} ${n}%, transparent)`;
         const first = state.planStart * 12, end = first + years.length * 12;
-        let html = `<div class="overflow-x-auto p-3 flex-1"><div class="grid text-xs" style="grid-template-columns:repeat(${years.length * 12},minmax(${ten ? 9 : 17}px,1fr));grid-auto-rows:minmax(32px,auto)">`;
+        let html = `<div class="overflow-x-auto p-3 flex-1"><div data-plan-grid class="grid text-xs" style="grid-template-columns:repeat(${years.length * 12},minmax(${ten ? 9 : 17}px,1fr));grid-auto-rows:minmax(32px,auto)">`;
         years.forEach((y, i) => {
           const c = bands[y % 4], col = i * 12 + 1;
           html += `<div class="flex items-center justify-center font-bold text-neutral-900" style="grid-column:${col}/span 12;grid-row:1;background:${c}">${y}</div>`;
@@ -2486,7 +2486,7 @@
             ends[n] = it.stop;
             const from = Math.max(it.start, first);
             const text = ten ? it.x.text.replace(/^Semestre /, 'S') : it.x.text;
-            bars += `<button type="button" data-plan-open="${escapeAttr(it.x.id)}" data-plan-year="${it.y}" title="${escapeAttr(it.x.text)}" class="self-center h-7 min-w-0 px-1 rounded truncate text-white font-semibold" style="grid-column:${from - first + 1}/span ${Math.min(it.stop, end) - from};grid-row:${row + n};background:${planCat(k).color}">${escapeHtml(text)}</button>`;
+            bars += `<button type="button" draggable="true" data-plan-open="${escapeAttr(it.x.id)}" data-plan-year="${it.y}" title="${escapeAttr(it.x.text)}" class="self-center h-7 min-w-0 px-1 rounded truncate text-white font-semibold" style="grid-column:${from - first + 1}/span ${Math.min(it.stop, end) - from};grid-row:${row + n};background:${planCat(k).color}">${escapeHtml(text)}</button>`;
           });
           row += ends.length;
         });
@@ -2516,6 +2516,7 @@
           <label>Información<textarea name="info" rows="3" class="${field}">${x ? escapeHtml(x.info || '') : ''}</textarea></label>
           <div class="flex gap-2 pt-1">
             ${x ? '<button value="del" formnovalidate class="mr-auto text-red-600">Borrar</button>' : ''}
+            ${x ? '<button value="dup" class="py-2 text-blue-600">Duplicar</button>' : ''}
             <button value="no" formnovalidate class="ml-auto px-3 py-2">Cancelar</button>
             <button value="ok" class="px-3 py-2 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">Guardar</button>
           </div></form>`;
@@ -2526,16 +2527,49 @@
           const f = form.elements, v = f.text.value.trim();
           const num = (t) => { const [y, m] = t.split('-').map(Number); return y * 12 + m - 1; };
           const a = num(f.from.value), z = num(f.to.value);
-          if (action === 'ok' && (!v || !(z >= a))) { e.preventDefault(); showToast('Revisa el nombre y las fechas'); return; }
-          if (x) goals[year + '-00'] = goals[year + '-00'].filter(g => g.id !== id);
-          if (action === 'ok') {
-            const key = Math.floor(a / 12) + '-00';
-            goals[key] = (goals[key] || []).concat({ id: x ? x.id : newId(), text: v, cat: f.cat.value, m: a % 12, d: z - a + 1, info: f.info.value.trim() });
+          if (action !== 'del' && (!v || !(z >= a))) { e.preventDefault(); showToast('Revisa el nombre y las fechas'); return; }
+          if (x && action !== 'dup') goals[year + '-00'] = goals[year + '-00'].filter(g => g.id !== id);
+          if (action !== 'del') {
+            // la copia queda justo después del original
+            const at = action === 'dup' ? z + 1 : a, key = Math.floor(at / 12) + '-00';
+            goals[key] = (goals[key] || []).concat({ id: x && action === 'ok' ? x.id : newId(), text: v, cat: f.cat.value, m: at % 12, d: z - a + 1, info: f.info.value.trim() });
           }
           saveGoals(); render();
         });
         planDialog.showModal();
       }
+
+      // Arrastrar para mover; con Ctrl (⌘ u Option en Mac) se deja una copia
+      let planDrag = null;
+      const monthAt = (grid, x) => Math.floor((x - grid.getBoundingClientRect().left) / (grid.scrollWidth / ((state.planMode ? 10 : 5) * 12)));
+      calendarContainer.addEventListener('dragstart', (e) => {
+        const bar = e.target.closest && e.target.closest('[data-plan-open]');
+        if (!bar) return;
+        planDrag = { id: bar.dataset.planOpen, year: Number(bar.dataset.planYear), month: monthAt(bar.parentElement, e.clientX) };
+        e.dataTransfer.setData('text/plain', planDrag.id);
+        e.dataTransfer.effectAllowed = 'copyMove';
+        planTip.classList.add('hidden');
+      });
+      calendarContainer.addEventListener('dragend', () => { planDrag = null; });
+      calendarContainer.addEventListener('dragover', (e) => {
+        if (!planDrag || !e.target.closest('[data-plan-grid]')) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = e.ctrlKey || e.metaKey || e.altKey ? 'copy' : 'move';
+      });
+      calendarContainer.addEventListener('drop', (e) => {
+        const grid = e.target.closest('[data-plan-grid]');
+        if (!planDrag || !grid) return;
+        e.preventDefault();
+        const it = planItems().find(p => p.x.id === planDrag.id && p.y === planDrag.year);
+        const delta = monthAt(grid, e.clientX) - planDrag.month;
+        const copy = e.ctrlKey || e.metaKey || e.altKey;
+        planDrag = null;
+        if (!it || (!delta && !copy)) return;
+        const at = it.start + delta, key = Math.floor(at / 12) + '-00', old = it.y + '-00';
+        if (!copy) goals[old] = goals[old].filter(g => g.id !== it.x.id);
+        goals[key] = (goals[key] || []).concat({ ...it.x, id: copy ? newId() : it.x.id, m: at % 12, d: it.stop - it.start });
+        saveGoals(); render();
+      });
 
       // Mini ventana con la información (Alt + clic)
       const planTip = document.createElement('div');
