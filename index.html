@@ -2475,12 +2475,14 @@
           MONTHS_ES.forEach((name, m) => { html += `<div class="flex items-center justify-center" title="${name} ${y}" style="grid-column:${col + m};grid-row:2;background:${tint(c, 45)};font-size:${ten ? 7 : 10}px">${name[0].toUpperCase()}</div>`; });
         });
         const all = planItems().filter(it => it.stop > first && it.start < end);
-        const order = Object.keys(CATS);
-        const lanes = [...new Set(all.map(it => it.x.cat))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
-        let row = 3, bars = '';
+        // Un renglón fijo por categoría (existan o no eventos), separado por una línea horizontal
+        const order = ['', 'trab', 'psi', 'der', 'metafor', 'metatec', 'metaidi', 'metapry', 'metacor'].filter(k => k === '' || CATS[k]);
+        const extra = [...new Set(all.map(it => it.x.cat || ''))].filter(k => !order.includes(k));
+        const lanes = order.concat(extra);
+        let row = 3, bars = '', rules = '';
         lanes.forEach(k => {
           const ends = []; // filas ocupadas, para que las barras no se encimen
-          all.filter(it => it.x.cat === k).forEach(it => {
+          all.filter(it => (it.x.cat || '') === k).forEach(it => {
             let n = ends.findIndex(e => e <= it.start);
             if (n < 0) n = ends.length;
             ends[n] = it.stop;
@@ -2488,11 +2490,13 @@
             const text = ten ? it.x.text.replace(/^Semestre /, 'S') : it.x.text;
             bars += `<button type="button" draggable="true" data-plan-open="${escapeAttr(it.x.id)}" data-plan-year="${it.y}" title="${escapeAttr(it.x.text)}" class="self-center h-7 min-w-0 px-1 rounded truncate text-white font-semibold" style="grid-column:${from - first + 1}/span ${Math.min(it.stop, end) - from};grid-row:${row + n};background:${planCat(k).color}">${escapeHtml(text)}</button>`;
           });
-          row += ends.length;
+          const span = Math.max(1, ends.length);
+          rules += `<div class="pointer-events-none border-t border-neutral-300 dark:border-neutral-700" style="grid-column:1/-1;grid-row:${row}/span ${span}"></div>`
+            + `<div class="pointer-events-none self-center pl-1 truncate font-semibold uppercase tracking-wide" style="grid-column:1/span ${ten ? 24 : 12};grid-row:${row};font-size:9px;color:${planCat(k).color};opacity:.55">${escapeHtml(k === '' ? 'Vida' : planCat(k).label)}</div>`;
+          row += span;
         });
-        row = Math.max(row, 9);
         years.forEach((y, i) => { html += `<div class="border-l border-neutral-300 dark:border-neutral-700" style="grid-column:${i * 12 + 1}/span 12;grid-row:3/${row}"></div>`; });
-        calendarContainer.innerHTML = html + bars + '</div></div>';
+        calendarContainer.innerHTML = html + rules + bars + '</div></div>';
       }
 
       // Ventana emergente: ver, editar, crear o borrar un plan
