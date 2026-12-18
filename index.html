@@ -229,7 +229,7 @@
 
       <!-- Vistas -->
       <div class="order-5 sm:order-3 ml-auto inline-flex p-0.5 rounded-lg bg-neutral-100 dark:bg-darkCard border border-neutral-200/60 dark:border-darkBorder">
-          <button data-view="day" title="Día (1)" class="lg:hidden px-2 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">Día</button>
+          <button data-view="day" title="Día (1)" class="px-2 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">Día</button>
           <button data-view="week" title="Semana" class="px-2 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">Semana</button>
           <button data-view="month" title="Mes (3)" class="px-2 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">Mes</button>
           <button data-view="year" title="Año (4) · toca otra vez para cambiar" class="px-2 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">Año</button>
@@ -665,7 +665,7 @@
       let state = {
         currentDate: new Date(),
         weekMode: 0, // la semana horizontal ya no existe
-        yearMode: Number(localStorage.getItem('cal_year_mode')) || 0,
+        yearMode: Number(localStorage.getItem('cal_year_mode')) === 2 ? 2 : 1, // 1 = calendario, 2 = Gantt
         planMode: Number(localStorage.getItem('cal_plan_mode')) || 0, // 0 = lustro, 1 = década
         planStart: new Date().getFullYear(),
         // En el celular siempre se abre en Semana; en el computador se recuerda la última vista
@@ -1225,7 +1225,6 @@
 
       // --- RENDERIZADO PRINCIPAL ---
       function render() {
-        if (isDesktop() && state.view === 'day') state.view = 'month'; // en computador no hay vista Día
         if (!isDesktop() && (state.view === 'plan' || state.view === 'notes')) state.view = 'week';
         document.querySelector('main').classList.toggle('max-w-[1600px]', !(isDesktop() && state.view === 'tasks'));
         updateViewButtons();
@@ -1239,6 +1238,7 @@
         if (isDay) state.selectedAgendaDateStr = toDateStr(state.currentDate);
         const panel = document.getElementById('dayPanel');
         panel.classList.toggle('hidden', !(view === 'month' || isDay));
+        ['max-w-3xl', 'mx-auto'].forEach(c => panel.classList.toggle(c, isDay));
         ['lg:w-80', 'xl:w-96', 'lg:sticky', 'lg:top-20', 'lg:self-start', 'max-h-[calc(100vh-6rem)]'].forEach(c => panel.classList.toggle(c, !isDay));
         calendarContainer.classList.toggle('hidden', isDay);
         document.getElementById('navGroup').classList.toggle('hidden', view === 'tasks');
@@ -1249,8 +1249,7 @@
         else if (view === 'week') renderWeekView();
         else if (view === 'year') {
           if (state.yearMode === 2) renderPlanView(true);
-          else if (!isDesktop() || state.yearMode === 1) renderPlainYear();
-          else renderYearView();
+          else renderPlainYear();
         }
         else if (view === 'plan') renderPlanView();
         else if (view === 'tasks') renderTasksView();
@@ -1260,7 +1259,7 @@
 
       function updateViewButtons() {
         const titles = isDesktop()
-          ? { week: 'Semana (1)', month: 'Mes (2)', year: 'Año (3) · clic otra vez para cambiar', plan: 'Lustro / Década (6) · clic otra vez para cambiar', tasks: 'Tareas (4)', notes: 'Notas (5)' }
+          ? { day: 'Día (1)', week: 'Semana (2)', month: 'Mes (3)', year: 'Año (4) · otra vez para cambiar', plan: 'Lustro / Década (5) · otra vez para cambiar', tasks: 'Tareas (6)', notes: 'Notas (7)' }
           : { week: 'Semana', month: 'Mes', year: 'Año', tasks: 'Tareas', notes: 'Notas' };
         Object.keys(titles).forEach(v => { document.querySelector(`[data-view="${v}"]`).title = titles[v]; });
         const activeClasses = ['bg-white', 'dark:bg-darkHover', 'text-neutral-900', 'dark:text-white', 'shadow-2xs'];
@@ -2081,7 +2080,7 @@
 
         // Qué muestra cada vista: eventos, diario y/o metas
         const gantt = v === 'year' && state.yearMode === 2;
-        const yearGoals = v === 'year' && (gantt || (isDesktop() && state.yearMode === 0));
+        const yearGoals = gantt;
         if (['day', 'week', 'month'].includes(v) || (v === 'year' && !yearGoals)) {
           out.events = visibleEvents().filter(inRange);
           out.log = log.filter(inRange);
@@ -2300,7 +2299,7 @@
             lastCycle = Date.now();
             if (v === 'week') return;
             if (v === 'plan') { state.planMode = 1 - state.planMode; localStorage.setItem('cal_plan_mode', state.planMode); }
-            if (v === 'year') { state.yearMode = isDesktop() ? (state.yearMode + 1) % 3 : (state.yearMode === 2 ? 0 : 2); localStorage.setItem('cal_year_mode', state.yearMode); }
+            if (v === 'year') { state.yearMode = state.yearMode === 2 ? 1 : 2; localStorage.setItem('cal_year_mode', state.yearMode); }
           }
           render();
         });
@@ -2881,40 +2880,6 @@
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hidePlanCtx(); });
       window.addEventListener('scroll', hidePlanCtx, true);
 
-      // --- Vista Año: solo meses, con metas ---
-      function renderYearView() {
-        const year = state.currentDate.getFullYear();
-        const now = new Date();
-        let html = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 p-3 flex-1">`;
-        for (let m = 0; m < 12; m++) {
-          const key = `${year}-${String(m + 1).padStart(2, '0')}`;
-          const list = (goals[key] || []).filter(g => passesFilter(goalCat(g)));
-          const doneCount = list.filter(g => g.done).length;
-          const isCurrent = now.getFullYear() === year && now.getMonth() === m;
-          html += `
-            <div class="rounded-xl border ${isCurrent ? 'border-neutral-900 dark:border-neutral-300' : 'border-neutral-200/80 dark:border-darkBorder'} bg-neutral-50/60 dark:bg-darkBg p-4 flex flex-col gap-3 min-h-[200px]">
-              <div class="flex items-center justify-between">
-                <button type="button" data-year-month="${m}" class="text-sm font-semibold capitalize hover:underline">${MONTHS_ES[m]}</button>
-                ${list.length ? `<span class="text-[11px] text-neutral-400 dark:text-neutral-500">${doneCount}/${list.length}</span>` : ''}
-              </div>
-              <ul class="space-y-1.5 flex-1">
-                ${list.map(g => `
-                  <li class="group flex items-start gap-2 text-xs">
-                    <button type="button" data-goal-toggle="${g.id}" data-goal-month="${key}"
-                      class="mt-0.5 w-3.5 h-3.5 rounded-full border ${g.done ? 'bg-neutral-900 border-neutral-900 dark:bg-white dark:border-white' : 'border-neutral-300 dark:border-neutral-600 hover:border-neutral-900 dark:hover:border-white'} shrink-0 transition"></button>
-                    <span class="flex-1 leading-snug ${g.done ? 'text-neutral-400 dark:text-neutral-500' : ''}" style="${goalTextStyle(g)}">${escapeHtml(g.text)}</span>
-                    <button type="button" data-goal-del="${g.id}" data-goal-month="${key}" title="Eliminar"
-                      class="opacity-0 group-hover:opacity-100 text-neutral-400 hover:text-red-600 dark:hover:text-red-400 transition leading-none">×</button>
-                  </li>`).join('')}
-              </ul>
-              <input type="text" data-goal-add="${key}" placeholder="+ Nueva meta"
-                class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition" />
-            </div>`;
-        }
-        html += `</div>`;
-        calendarContainer.innerHTML = html;
-      }
-
       // --- Interacciones de Tareas y Año ---
       calendarContainer.addEventListener('click', (e) => {
         const edit = e.target.closest('[data-task-edit]');
@@ -3092,11 +3057,18 @@
         if (typing || modalOpen) return;
 
         if (e.key === 'Escape') return;
-        const viewKeys = isDesktop()
-          ? { '1': 'week', '2': 'month', '3': 'year', '4': 'tasks', '5': 'notes', '6': 'plan' }
-          : { '1': 'day', '2': 'week', '3': 'month', '4': 'year', '5': 'tasks' };
+        const viewKeys = { '1': 'day', '2': 'week', '3': 'month', '4': 'year', '5': 'plan', '6': 'tasks', '7': 'notes' };
         if (viewKeys[e.key]) {
           e.preventDefault();
+          // otra vez 4 o 5: cambia de presentación sin moverse de año
+          if (viewKeys[e.key] === state.view && (state.view === 'year' || state.view === 'plan')) {
+            if (!e.repeat) {
+              if (state.view === 'year') { state.yearMode = state.yearMode === 2 ? 1 : 2; localStorage.setItem('cal_year_mode', state.yearMode); }
+              else { state.planMode = 1 - state.planMode; localStorage.setItem('cal_plan_mode', state.planMode); }
+              render();
+            }
+            return;
+          }
           if (state.selectedAgendaDateStr) state.currentDate = parseDateStr(state.selectedAgendaDateStr);
           state.view = viewKeys[e.key];
           localStorage.setItem(STORAGE_VIEW_KEY, state.view);
