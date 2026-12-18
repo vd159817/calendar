@@ -92,6 +92,9 @@
     .is-deadline span, .is-deadline div, .is-deadline p { color:#fff !important; }
     .day-cell.has-deadline { background:rgba(153,27,27,0.13); }
     .task-card { touch-action: manipulation; user-select: none; }
+    /* Lustro / Década: barras seleccionadas (selección múltiple) */
+    .plan-sel { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2563eb; }
+    .dark .plan-sel { box-shadow: 0 0 0 2px #0d0d0d, 0 0 0 4px #60a5fa; }
 
     /* Botones de seguimiento: hecho, no hecho, pasar al día siguiente */
     .act { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:8px; color:#8a8a8a; flex-shrink:0; }
@@ -1226,6 +1229,7 @@
       // --- RENDERIZADO PRINCIPAL ---
       function render() {
         if (!isDesktop() && (state.view === 'plan' || state.view === 'notes')) state.view = 'week';
+        if (planSel.size && !isGantt()) planSel.clear(); // la selección solo vive en Lustro / Década / Año Gantt
         document.querySelector('main').classList.toggle('max-w-[1600px]', !(isDesktop() && state.view === 'tasks'));
         updateViewButtons();
         updateHeaderLabel();
@@ -2643,7 +2647,7 @@
             const n = rowOf.get(it);
             const from = Math.max(it.start, first);
             const text = ten ? it.x.text.replace(/^Semestre /, 'S') : it.x.text;
-            bars += `<button type="button" draggable="true" data-plan-open="${escapeAttr(it.x.id)}" data-plan-year="${it.y}" data-plan-r="${n}" data-plan-cat="${escapeAttr(k)}" title="${escapeAttr(it.x.text)}" class="z-10 self-center h-7 min-w-0 px-1 rounded truncate text-white font-semibold cursor-grab active:cursor-grabbing ${it.x.done ? 'line-through opacity-50' : ''}" style="grid-column:${from - first + 2}/span ${Math.min(it.stop, end) - from};grid-row:${row + n};background:${planCat(k).color}">${escapeHtml(text)}</button>`;
+            bars += `<button type="button" draggable="true" data-plan-open="${escapeAttr(it.x.id)}" data-plan-year="${it.y}" data-plan-r="${n}" data-plan-cat="${escapeAttr(k)}" title="${escapeAttr(it.x.text)}" class="z-10 self-center h-7 min-w-0 px-1 rounded truncate text-white font-semibold cursor-grab active:cursor-grabbing ${it.x.done ? 'line-through opacity-50' : ''}${planSel.has(it.x.id) ? ' plan-sel' : ''}" style="grid-column:${from - first + 2}/span ${Math.min(it.stop, end) - from};grid-row:${row + n};background:${planCat(k).color}">${escapeHtml(text)}</button>`;
           });
           rules += `<div class="pointer-events-none border-t border-neutral-300 dark:border-neutral-700" style="grid-column:1/-1;grid-row:${row}/span ${span}"></div>`
             + `<div class="sticky left-0 z-10 pointer-events-none flex items-center pl-2 pr-1 truncate font-bold uppercase tracking-wider bg-white dark:bg-darkBg border-t border-r border-neutral-300 dark:border-neutral-700" style="grid-column:1;grid-row:${row}/span ${span};font-size:11px;color:${planCat(k).color}">${escapeHtml(k === '' ? 'Vida' : planCat(k).label)}</div>`;
@@ -2701,6 +2705,7 @@
 
       // Arrastrar libremente para mover entre meses, sub-filas y categorías (tipo Excel); con Ctrl (⌘ u Option) se copia
       let planDrag = null, planDropHighlight = null;
+      const planSel = new Set(); // ids de los planes seleccionados (Lustro / Década / Año Gantt)
       const isGantt = () => state.view === 'plan' || (state.view === 'year' && state.yearMode === 2);
       const monthAt = (grid, x) => {
         const lw = Number(grid.dataset.lw);
@@ -2730,7 +2735,8 @@
           year: Number(bar.dataset.planYear),
           month: monthAt(bar.parentElement, e.clientX),
           r: bar.dataset.planR !== undefined ? Number(bar.dataset.planR) : null,
-          cat: bar.dataset.planCat ?? ''
+          cat: bar.dataset.planCat ?? '',
+          group: planSel.has(bar.dataset.planOpen) && planSel.size > 1 // arrastrar una barra seleccionada mueve todo el grupo
         };
         e.dataTransfer.setData('text/plain', planDrag.id);
         e.dataTransfer.effectAllowed = 'copyMove';
@@ -2761,6 +2767,14 @@
         e.preventDefault();
         const slot = slotAt(grid, e.clientY);
         clearDropHighlight();
+        if (planDrag.group) {
+          // Grupo: todos se desplazan los mismos meses y conservan su categoría y renglón
+          const groupDelta = monthAt(grid, e.clientX) - planDrag.month;
+          const groupCopy = e.ctrlKey || e.metaKey || e.altKey;
+          planDrag = null;
+          moveSelection(groupDelta, groupCopy);
+          return;
+        }
         const it = planItems().find(p => p.x.id === planDrag.id && p.y === planDrag.year);
         const delta = monthAt(grid, e.clientX) - planDrag.month;
         const copy = e.ctrlKey || e.metaKey || e.altKey;
@@ -2780,6 +2794,98 @@
         goals[key] = (goals[key] || []).concat(updated);
         saveGoals(); render();
       });
+
+      // --- Selección múltiple y movimiento en grupo (Lustro / Década) ---
+      // Shift/Ctrl/⌘ + clic: agrega o quita · arrastrar un recuadro: selecciona lo que toca (con Shift/Ctrl suma)
+      // Arrastrar una barra seleccionada o ←/→ (Shift = 1 año): mueve el grupo · Ctrl al soltar: copia · Ctrl+A: todo lo visible · Esc: soltar
+      let marquee = null, marqueeJustEnded = false;
+      const selItems = () => planItems().filter(p => planSel.has(p.x.id));
+      const selToast = () => showToast(planSel.size
+        ? `${planSel.size} seleccionado${planSel.size === 1 ? '' : 's'} · arrastra o usa ←/→ (Shift = 1 año) · Esc para soltar`
+        : 'Selección vacía');
+      function togglePlanSel(id) {
+        if (planSel.has(id)) planSel.delete(id); else planSel.add(id);
+        render(); selToast();
+      }
+      // Desplaza (o copia) los planes dados `delta` meses; conservan categoría, renglón y duración
+      function movePlanItems(items, delta, copy) {
+        const ids = [];
+        items.forEach(s => {
+          const at = s.start + delta, key = planKey(at);
+          if (!copy) goals[s.key] = (goals[s.key] || []).filter(g => g.id !== s.x.id);
+          const id = copy ? newId() : s.x.id;
+          ids.push(id);
+          goals[key] = (goals[key] || []).concat({ ...s.x, id, m: ((at % 12) + 12) % 12, d: s.stop - s.start });
+        });
+        return ids;
+      }
+      function moveSelection(delta, copy) {
+        const items = selItems();
+        if (!items.length || (!delta && !copy)) return;
+        pushPlanUndo();
+        const ids = movePlanItems(items, delta, copy);
+        if (copy) { planSel.clear(); ids.forEach(id => planSel.add(id)); }
+        saveGoals(); render();
+        showToast(copy ? `${ids.length} copiados` : `${ids.length} movidos ${delta > 0 ? '+' : ''}${delta} ${Math.abs(delta) === 1 ? 'mes' : 'meses'}`);
+      }
+
+      calendarContainer.addEventListener('mousedown', (e) => {
+        if (e.button !== 0 || !isGantt()) return;
+        if (!e.target.closest('[data-plan-grid]') || e.target.closest('[data-plan-open]')) return;
+        const box = document.createElement('div');
+        box.className = 'fixed z-40 pointer-events-none border border-blue-500 bg-blue-500/10 rounded-sm';
+        box.style.display = 'none';
+        document.body.appendChild(box);
+        marquee = { x0: e.clientX, y0: e.clientY, box, add: e.shiftKey || e.ctrlKey || e.metaKey, moved: false };
+        e.preventDefault(); // evita seleccionar texto mientras se dibuja el recuadro
+      });
+      document.addEventListener('mousemove', (e) => {
+        if (!marquee) return;
+        if (!marquee.moved && Math.hypot(e.clientX - marquee.x0, e.clientY - marquee.y0) < 5) return;
+        marquee.moved = true;
+        const b = marquee.box.style;
+        b.display = 'block';
+        b.left = Math.min(e.clientX, marquee.x0) + 'px';
+        b.top = Math.min(e.clientY, marquee.y0) + 'px';
+        b.width = Math.abs(e.clientX - marquee.x0) + 'px';
+        b.height = Math.abs(e.clientY - marquee.y0) + 'px';
+      });
+      document.addEventListener('mouseup', (e) => {
+        if (!marquee) return;
+        const m = marquee;
+        marquee = null;
+        m.box.remove();
+        if (!m.moved) return;
+        const left = Math.min(e.clientX, m.x0), right = Math.max(e.clientX, m.x0);
+        const top = Math.min(e.clientY, m.y0), bottom = Math.max(e.clientY, m.y0);
+        if (!m.add) planSel.clear();
+        calendarContainer.querySelectorAll('[data-plan-open]').forEach(b => {
+          const r = b.getBoundingClientRect();
+          if (r.left < right && r.right > left && r.top < bottom && r.bottom > top) planSel.add(b.dataset.planOpen);
+        });
+        marqueeJustEnded = true;
+        setTimeout(() => { marqueeJustEnded = false; }, 0); // el clic que sigue al recuadro no debe soltar la selección
+        render(); selToast();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (!isGantt() || planDialog.open) return;
+        const ae = document.activeElement;
+        if (ae && (['INPUT', 'TEXTAREA', 'SELECT'].includes(ae.tagName) || ae.isContentEditable)) return;
+        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key || '').toLowerCase() === 'a') {
+          e.preventDefault();
+          calendarContainer.querySelectorAll('[data-plan-open]').forEach(b => planSel.add(b.dataset.planOpen));
+          render(); selToast();
+          return;
+        }
+        if (!planSel.size) return;
+        if (e.key === 'Escape') { planSel.clear(); render(); return; }
+        if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          e.stopImmediatePropagation(); // en vez de cambiar de periodo, mueve la selección
+          moveSelection((e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 12 : 1), false);
+        }
+      }, true);
 
       // Mini ventana con la información (Alt + clic)
       const planTip = document.createElement('div');
@@ -2801,8 +2907,13 @@
       document.addEventListener('click', (e) => {
         const bar = e.target.closest('[data-plan-open]');
         if (!planTip.contains(e.target)) planTip.classList.add('hidden');
-        if (!bar) return;
+        if (!bar) {
+          // clic en un espacio vacío: suelta la selección
+          if (isGantt() && planSel.size && !marqueeJustEnded && !(e.shiftKey || e.ctrlKey || e.metaKey) && calendarContainer.contains(e.target)) { planSel.clear(); render(); }
+          return;
+        }
         if (e.altKey) { e.preventDefault(); showPlanTip(bar, e); }
+        else if (e.shiftKey || e.ctrlKey || e.metaKey) { e.preventDefault(); togglePlanSel(bar.dataset.planOpen); }
         else openPlan(bar.dataset.planOpen, bar.dataset.planYear);
       });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') planTip.classList.add('hidden'); });
