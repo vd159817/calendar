@@ -1994,6 +1994,7 @@
       // Arrastrar una tarea a otra lista
       let dragId = null;
       calendarContainer.addEventListener('dragstart', (e) => {
+        if(e.target.closest('[data-plan-grid]'))return; // las barras de Lustro/Década/Año son botones: las maneja su propio arrastre
         if(e.target.closest('button,.acts')){e.preventDefault();return}
         const card = e.target.closest && e.target.closest('[data-task-id]');
         if (!card) return;
