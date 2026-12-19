@@ -1072,11 +1072,20 @@
         for(const box of calendarContainer.querySelectorAll('.weekItems'))paginate(box,'week'+box.parentElement.dataset.date,46);
       }
 
+      // La fecha se elige antes de que una actualización remota pueda sustituir la celda.
+      calendarContainer.addEventListener('pointerdown',e=>{
+        if(state.view!=='month'||e.pointerType!=='mouse'||e.button!==0)return;
+        const cell=e.target.closest('.day-cell[data-date]');
+        if(cell)openDayAgendaModal(cell.dataset.date);
+      },true);
       // --- INTERACCIÓN CON CELDAS Y EVENTOS (Incluyendo Alt + Clic) ---
       calendarContainer.addEventListener('click', (e) => {
         const dayCell = e.target.closest('.day-cell');
         if (!dayCell || e.target.closest('[data-page-step],[data-act]')) return;
-        if(state.view==='month'){openDayAgendaModal(dayCell.dataset.date);return}
+        if(state.view==='month'){
+          if(state.selectedAgendaDateStr!==dayCell.dataset.date || !e.detail)openDayAgendaModal(dayCell.dataset.date);
+          return;
+        }
 
         const dateStr = dayCell.dataset.date;
 
@@ -1107,6 +1116,8 @@
       // El panel derecho está siempre visible: solo cambia el día seleccionado
       function openDayAgendaModal(dateStr) {
         state.selectedAgendaDateStr = dateStr;
+        const clicked=parseDateStr(dateStr);
+        if(clicked.getFullYear()===state.currentDate.getFullYear() && clicked.getMonth()===state.currentDate.getMonth())state.currentDate=clicked;
         for(const cell of calendarContainer.querySelectorAll('.day-cell')){
           const chosen=cell.dataset.date===dateStr;
           cell.classList.toggle('bg-neutral-100/80',chosen);
@@ -2453,7 +2464,7 @@
       let readOn=false, prefixTime=-Infinity, closeTimer, lastBar;
       const eligible=()=>state.view==='month'||state.view==='year'||(state.view==='plan' && state.planMode!==1);
       const reading=()=>eligible()&&readOn;
-      function dismissPreview(){clearTimeout(closeTimer);planTip.classList.add('hidden');lastBar=null}
+      function dismissPreview(){clearTimeout(closeTimer);planTip.classList.add('hidden');planTip.style.width='';planTip.style.maxHeight='';lastBar=null}
       function syncReading(){
         dismissPreview();
         reader.hidden=!eligible();
@@ -2476,7 +2487,7 @@
         if(!cell)return;
         clearTimeout(closeTimer);
         if(cell===lastBar)return;
-        lastBar=cell;
+        lastBar=cell;planTip.style.width='';planTip.style.maxHeight='';
         const day=cell.dataset.date,items=getEventsForDate(day);
         planTip.innerHTML='<strong>'+escapeHtml(formatLongDateEs(day))+'</strong>'+
           (items.map(ev=>`<div class="previewItem ${stateClass(ev)}" style="border-left:3px solid ${tone(evColor(ev))}"><time>${ev.allDay?'Todo el día':escapeHtml([ev.startTime,ev.endTime].filter(Boolean).join(' – '))}</time>${important(ev)?'<b style="color:#dc2626"> ●</b>':''}<br>${markHtml(ev)}${escapeHtml(ev.title)}</div>`).join('')||'<div>Sin actividades</div>');
@@ -2484,6 +2495,14 @@
         planTip.scrollTop=0;
         planTip.classList.toggle('passThrough',planTip.scrollHeight<=planTip.clientHeight);
         const r=cell.getBoundingClientRect(),w=planTip.offsetWidth,h=planTip.offsetHeight;
+        const side=document.getElementById('dayPanel').getBoundingClientRect();
+        if(isDesktop() && side.width>200 && !planTip.classList.contains('passThrough')){
+          planTip.style.width=(side.width-8)+'px';
+          planTip.style.left=(side.left+4)+'px';
+          planTip.style.top=(side.top+2)+'px';
+          planTip.style.maxHeight=(side.height-4)+'px';
+          return;
+        }
         planTip.style.left=Math.max(6,r.right+w<innerWidth-6?r.right-2:r.left-w+2)+'px';
         planTip.style.top=Math.max(6,Math.min(r.top,innerHeight-h-8))+'px';
       }
@@ -3093,7 +3112,10 @@
           else if (col === 'cats') { customCats = val; localStorage.setItem(STORAGE_CATS_KEY, JSON.stringify(val)); applyCats(); renderCategoryUI(); }
           else { lists = val; localStorage.setItem(STORAGE_LISTS_KEY, JSON.stringify(val)); }
         },
-        rerender() { if (!syncFrame) syncFrame = requestAnimationFrame(() => { syncFrame = 0; render(); }); },
+        rerender(col) {
+          if(col==='log' && statsModal.classList.contains('hidden'))return;
+          if(col==='log' && statsMonday){renderStats();return}
+          if (!syncFrame) syncFrame = requestAnimationFrame(() => { syncFrame = 0; render(); }); },
         toast: showToast,
         onChange: null
       };

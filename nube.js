@@ -23,20 +23,48 @@
       offline: 'Sin conexión: tus cambios se enviarán cuando vuelva internet.'
     };
     let user = null, auth = null, db = null, Au = null, F = null;
-    let inflight = 0, lastError = '';
-
-    function refreshStatus() {
-      let s;
-      if (!user) s = 'local';
-      else if (lastError) s = 'error';
-      else if (!navigator.onLine) s = 'offline';
-      else if (inflight > 0) s = 'syncing';
-      else s = 'ok';
-      $('syncDot').style.background = DOT[s];
-      $('syncStatusText').textContent = s === 'error' ? lastError : TXT[s];
+    const pending=new Map(), ready=new Set(), failures=new Map();
+    let epoch=0,lastError='',started=0;
+    const labels={events:'eventos',tasks:'tareas',log:'registro',diary:'notas',lists:'listas',goals:'metas',cats:'categorías'};
+    const retry=document.createElement('button');
+    retry.id='retryCloud';retry.type='button';retry.hidden=true;
+    retry.className='px-3 py-2 rounded-lg border text-xs';
+    $('syncStatusText').after(retry);
+    function refreshStatus(){
+      const waiting=user?COLS.filter(c=>!ready.has(c)||pending.has(c)||dirty[c]):[];
+      if(!waiting.length)started=0;
+      else if(!started)started=Date.now();
+      const slow=started && Date.now()-started>=15000;
+      let status='local',detail='';
+      if(lastError){status='error';detail=lastError}
+      else if(user && failures.size){
+        status='error';detail=Array.from(failures,([k,v])=>labels[k]+' · '+v).join(' / ');
+      }else if(user && !navigator.onLine)status='offline';
+      else if(user && waiting.length){
+        status='syncing';
+        detail=(slow?'Firebase aún no confirma los datos. Pendiente de confirmación · ':'Sincronizando · ')+waiting.map(k=>labels[k]).join(', ');
+        if(slow)detail+='. Tus cambios locales siguen en este navegador.';
+      }else if(user)status='ok';
+      $('syncDot').style.background=DOT[status];
+      $('syncStatusText').textContent=detail||TXT[status];
+      retry.hidden=!(slow||status==='error'||status==='offline');
+      retry.textContent=lastError?'Recargar':'Reintentar';
     }
-    window.addEventListener('online', refreshStatus);
-    window.addEventListener('offline', refreshStatus);
+    retry.onclick=()=>{
+      if(lastError){location.reload();return}
+      if(!user||!navigator.onLine)return refreshStatus();
+      if(!pending.size)attach(user);
+      else if(F.disableNetwork && F.enableNetwork){
+        retry.disabled=true;
+        started=Date.now();
+        F.disableNetwork(db).then(()=>F.enableNetwork(db)).catch(err=>{lastError=errText(err)})
+          .finally(()=>{retry.disabled=false;refreshStatus()});
+      }
+      refreshStatus();
+    };
+    setInterval(()=>{if(started)refreshStatus()},2000);
+    window.addEventListener('online',()=>{if(user&&failures.size)attach(user);refreshStatus()});
+    window.addEventListener('offline',refreshStatus);
 
     // ---------- Modal ----------
     const modal = $('syncModal');
@@ -80,7 +108,7 @@
       ver[col] = (ver[col] || 0) + 1;
       setDirty(col, true);
       clearTimeout(timers[col]);
-      timers[col] = setTimeout(() => push(col), 500);
+      timers[col] = setTimeout(() => push(col), 500);refreshStatus();
     };
 
     // ---------- Reglas de combinación ----------
@@ -89,16 +117,25 @@
       if (col === 'lists') return Array.isArray(v) && v.length >= 1;
       return Array.isArray(v);
     }
-    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    // Los bloques mensuales y el historial de la nube no comparten orden físico.
+    function same(col,a,b){
+      if(a===b)return true;
+      if(!Array.isArray(a)||!Array.isArray(b)||!['log','diary','events'].includes(col))return JSON.stringify(a)===JSON.stringify(b);
+      if(a.length!==b.length)return false;
+      const counts=new Map();
+      for(const row of a){const key=JSON.stringify(row);counts.set(key,(counts.get(key)||0)+1)}
+      for(const row of b){const key=JSON.stringify(row),n=counts.get(key);if(!n)return false;counts.set(key,n-1)}
+      return true;
+    }
 
     // Primera vez que este dispositivo se sincroniza: se unen los datos de ambos lados.
     function merge(col, local, remote) {
       if (col === 'log' || col === 'diary') return S.mergeLog(Array.isArray(local) ? local : [], remote);
       if (col === 'events' || col === 'tasks' || col === 'cats') {
         const m = new Map();
-        const kid = (x) => x && (x.id || x.key);
-        remote.forEach(x => { if (kid(x)) m.set(kid(x), x); });
-        (Array.isArray(local) ? local : []).forEach(x => { if (kid(x)) m.set(kid(x), x); });
+        const kid = (x) => x && (x.id ?? x.key);
+        remote.forEach(x => { if (kid(x)!=null) m.set(String(kid(x)), x); });
+        (Array.isArray(local) ? local : []).forEach(x => { if (kid(x)!=null) m.set(String(kid(x)), x); });
         return Array.from(m.values());
       }
       if (col === 'goals') {
@@ -115,19 +152,26 @@
     }
 
     // ---------- Subir / bajar ----------
-    async function push(col) {
-      if (!user || !db) return;
-      const u = user, v = ver[col] || 0, val = S.get(col);
-      inflight++; refreshStatus();
-      try {
-        await F.setDoc(F.doc(db, 'usuarios', u.uid, 'calendario', col),
-          { json: JSON.stringify(val), updatedAt: F.serverTimestamp() });
-        if ((ver[col] || 0) === v) setDirty(col, false);
-        lastError = '';
-      } catch (e) {
-        console.error(e); lastError = errText(e);
-      } finally {
-        inflight--; refreshStatus();
+    async function push(col){
+      if(!user||!db||!ready.has(col)||pending.has(col)||!dirty[col])return;
+      clearTimeout(timers[col]);
+      const token={v:ver[col]||0};
+      pending.set(col,token);refreshStatus();
+      try{
+        const json=JSON.stringify(S.get(col));
+        if(new TextEncoder().encode(json).length>=1048576)throw {code:'document-too-large'};
+        await F.setDoc(F.doc(db,'usuarios',user.uid,'calendario',col),{json,updatedAt:F.serverTimestamp()});
+        if(pending.get(col)!==token)return;
+        failures.delete(col);
+        if((ver[col]||0)===token.v)setDirty(col,false);
+      }catch(err){
+        if(pending.get(col)===token)failures.set(col,err.code==='document-too-large'?'La colección supera el tamaño de un documento. Exporta un respaldo.':errText(err));
+      }finally{
+        if(pending.get(col)===token){
+          pending.delete(col);
+          if(!failures.has(col)&&dirty[col])push(col);
+          refreshStatus();
+        }
       }
     }
 
@@ -137,9 +181,11 @@
       let remote = null;
       if (snap.exists()) {
         try { remote = JSON.parse(snap.data().json); } catch (e) { remote = undefined; }
-        if (remote === undefined || !valid(col, remote)) { lastError = 'Los datos de la nube están dañados (' + col + ').'; refreshStatus(); return; }
+        if (remote === undefined || !valid(col, remote)) { failures.set(col,'Formato de datos inesperado.'); refreshStatus(); return; }
       }
-      lastError = '';
+      ready.add(col);
+      if(pending.has(col)&&!['log','diary'].includes(col))return;
+      failures.delete(col);
       const local = S.get(col);
       const firstKey = 'minimal_calendar_synced_' + u.uid + '_' + col;
       const first = !localStorage.getItem(firstKey);
@@ -150,24 +196,40 @@
       else result = remote;                                // normal: manda la nube
       try { localStorage.setItem(firstKey, '1'); } catch (e) {}
 
-      const changedLocal = !same(result, local);
-      if (changedLocal) { S.set(col, result); }
-      if (remote === null || !same(result, remote)) push(col);
-      else setDirty(col, false);
-      if (changedLocal) S.rerender();
+      const changedLocal=!same(col,result,local);
+      if(changedLocal){S.set(col,result);S.rerender(col)}
+      if(remote===null||!same(col,result,remote)){
+        if(pending.has(col)){
+          if(changedLocal)S.onChange(col);
+        }else{setDirty(col,true);push(col)}
+      }else if(!pending.has(col)){clearTimeout(timers[col]);setDirty(col,false)}
       refreshStatus();
     }
 
-    let unsubs = [];
-    function detach() { unsubs.forEach(f => { try { f(); } catch (e) {} }); unsubs = []; }
-    function attach(u) {
+    let unsubs=[];
+    function detach(){
+      epoch++;
+      unsubs.forEach(f=>{try{f()}catch{}});
+      unsubs=[];ready.clear();failures.clear();pending.clear();started=0;
+      Object.values(timers).forEach(clearTimeout);
+    }
+    function attach(u){
       detach();
-      COLS.forEach(col => {
-        const ref = F.doc(db, 'usuarios', u.uid, 'calendario', col);
-        unsubs.push(F.onSnapshot(ref, (snap) => onRemote(u, col, snap), (err) => {
-          console.error(err); lastError = errText(err); refreshStatus();
-        }));
-      });
+      const generation=epoch;
+      for(const col of COLS){
+        const ref=F.doc(db,'usuarios',u.uid,'calendario',col);
+        const fail=err=>{
+          if(epoch!==generation)return;
+          ready.delete(col);
+          failures.set(col,err.name==='QuotaExceededError'?'Sin espacio de almacenamiento local.':errText(err));
+          refreshStatus();
+        };
+        unsubs.push(F.onSnapshot(ref,{includeMetadataChanges:true},snap=>{
+          if(generation!==epoch)return;
+          try{onRemote(u,col,snap)}catch(err){fail(err)}
+        },fail));
+      }
+      refreshStatus();
     }
 
     // ---------- Cargar Firebase ----------
