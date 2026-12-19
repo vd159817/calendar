@@ -2654,8 +2654,40 @@ html.rosa #dayPanel textarea{background:linear-gradient(125deg,#ffffff80,#ffffff
         showToast('Cambio deshecho');
       }
 
+      function loadStars(year, items) {
+        const start = year * 12;
+        const counts = Array.from({length:12}, (_, m) =>
+          items.filter(it => it.start <= start+m && it.stop > start+m).length);
+        const avg = counts.reduce((a,b)=>a+b,0)/12;
+        const peak = Math.max(...counts);
+        const manual = Number(localStorage.getItem('cal_load_'+year));
+        const level = manual || Math.min(5, Math.ceil((2*avg + peak)/3));
+        const label = ['Sin planes','Ligera','Baja','Moderada','Alta','Muy alta'][level];
+        const tip = label + ' (' + level + '/5) · Planes simultáneos por mes · Promedio ' + avg.toFixed(1) + ' · Máximo ' + peak + ' · Estimación por cantidad, sin considerar horas';
+        return `<span data-load-year="${year}" style="display:inline-flex;margin-left:3px">${Array.from({length:5},(_,i)=>{
+          const action = manual===i+1 ? 'Volver al cálculo automático' : 'Asignar '+(i+1)+' de 5 estrellas';
+          return `<button type="button" data-rating="${i+1}" aria-pressed="${manual===i+1}" aria-label="${year} · ${action}" title="${action} · ${manual?'Manual':'Automático'} · ${tip}" style="display:grid;place-items:center;width:13px;height:28px;color:inherit;background:transparent;padding:0;border:0;cursor:pointer"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" style="opacity:${i<level?1:.45}" fill="${i<level?'currentColor':'none'}" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2l3 6.5 7 .9-5.1 5 1.3 7L12 18l-6.2 3.4 1.3-7L2 9.4l7-.9Z"/></svg></button>`;
+        }).join('')}</span>`;
+      }
+
+      calendarContainer.addEventListener('click', e=>{
+        const btn=e.target.closest('[data-rating]');
+        if(!btn || reading()) return;
+        const box=btn.closest('[data-load-year]');
+        const year=Number(box.dataset.loadYear), key='cal_load_'+year;
+        const reset=localStorage.getItem(key)===btn.dataset.rating;
+        if(reset) localStorage.removeItem(key);
+        else localStorage.setItem(key,btn.dataset.rating);
+        const focus=btn.matches(':focus-visible'), index=Number(btn.dataset.rating)-1;
+        const cap=box.parentElement;
+        box.outerHTML=loadStars(year,planItems());
+        if(focus) cap.querySelectorAll('[data-rating]')[index].focus();
+        showToast(year+' · '+(reset?'Carga automática':'Carga manual · '+(index+1)+'/5 · Repite para volver a automático'));
+      });
+
       function renderPlanView(annual = false) {
         seedPlan();
+        let allItems = planItems();
         const ten = !annual && state.planMode === 1;
         const startYear = annual ? state.currentDate.getFullYear() : state.planStart;
         const years = Array.from({ length: annual ? 1 : ten ? 10 : 5 }, (_, i) => startYear + i);
@@ -2668,10 +2700,9 @@ html.rosa #dayPanel textarea{background:linear-gradient(125deg,#ffffff80,#ffffff
         html += `<div class="sticky left-0 z-20 flex items-center justify-center font-bold uppercase tracking-wider text-[10px] text-neutral-500 dark:text-neutral-400 bg-white dark:bg-darkBg border-b border-r border-neutral-300 dark:border-neutral-700" style="grid-column:1;grid-row:1/span 2">Categoría</div>`;
         years.forEach((y, i) => {
           const c = bands[y % 4], col = i * 12 + 2;
-          html += `<div class="year-cap flex items-center justify-center font-bold text-neutral-900" style="grid-column:${col}/span 12;grid-row:1;--tone:${c}">${y}</div>`;
+          html += `<div class="year-cap flex items-center justify-center font-bold text-neutral-900" style="grid-column:${col}/span 12;grid-row:1;--tone:${c}">${y}${annual ? "" : loadStars(y, allItems)}</div>`;
           MONTHS_ES.forEach((name, m) => { html += `<div class="flex items-center justify-center" title="${name} ${y}" style="grid-column:${col + m};grid-row:2;background:${tint(c, 17)};font-size:${ten ? 7 : 10}px">${annual ? name.slice(0, 3) : name[0].toUpperCase()}</div>`; });
         });
-        let allItems = planItems();
         if (annual) allItems = allItems.filter(it => it.stop > first && it.start < end && passesFilter(it.x.cat));
         // Un renglón fijo por categoría (existan o no eventos), separado por una línea horizontal
         const order = ['', 'trab', 'psi', 'der', 'metafor', 'metatec', 'metaidi', 'metapry', 'metacor'].filter(k => k === '' || CATS[k]);
@@ -2892,7 +2923,7 @@ html.rosa #dayPanel textarea{background:linear-gradient(125deg,#ffffff80,#ffffff
 
       calendarContainer.addEventListener('mousedown', (e) => {
         if (e.button !== 0 || !isGantt()) return;
-        if (!e.target.closest('[data-plan-grid]') || e.target.closest('[data-plan-open]')) return;
+        if (!e.target.closest('[data-plan-grid]') || e.target.closest('[data-plan-open],[data-load-year]')) return;
         const box = document.createElement('div');
         box.className = 'fixed z-40 pointer-events-none border border-blue-500 bg-blue-500/10 rounded-sm';
         box.style.display = 'none';
@@ -3000,6 +3031,7 @@ html.rosa #dayPanel textarea{background:linear-gradient(125deg,#ffffff80,#ffffff
           if(!reading()||!e.target.closest('[data-plan-grid]'))return;
           e.preventDefault();e.stopImmediatePropagation();
           const bar=e.target.closest('[data-plan-open]');
+          if(type==='click' && e.target.closest('[data-load-year]')){showToast('Activa el modo edición para ajustar las estrellas');return;}
           if(type==='click'){if(bar)preview(bar);else dismissPreview()}
         },true);
       }
