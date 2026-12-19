@@ -1,0 +1,21 @@
+CALENDARIO  /  Agenda · Planificación · Archivo
+
+Extrae el ZIP completo. Elige una forma de abrirlo y sigue usando esa misma forma, en el mismo navegador y perfil.
+
+1. Tres páginas independientes en Windows
+   Con Python 3 instalado, abre Abrir.cmd. Se abrirá el navegador. Mantén abierta la ventana de la consola mientras uses el calendario. También puedes ejecutar python Iniciar.py desde la carpeta.
+   La dirección http://127.0.0.1:8787/agenda.html solo funciona en tu computadora. El servidor entrega exclusivamente los archivos de la interfaz.
+
+2. Sin instalar nada
+   Abre agenda.html directamente. Los botones cambian de sección dentro de la misma página para que el navegador comparta los datos. Los otros dos HTML redirigen a esa página cuando se abren con doble clic. Evita mover la carpeta después.
+
+TRASLADO
+En el calendario anterior, usa Datos → Exportar respaldo (JSON). Conserva el original. En la nueva versión, ve a Datos → Importar y elige el respaldo completo. La exportación de una vista como Década no contiene tus eventos diarios. Comprueba una fecha conocida y tus planes antes de dejar el anterior.
+Las estrellas manuales de años no figuraban en los respaldos anteriores. Puedes aplicar las que se ven en tu captura importando también Estrellas-2027-2036.json. Solo contiene esas valoraciones. Los nuevos respaldos completos ya las incluyen.
+Las dos formas de abrir la aplicación usan almacenamientos independientes. Para cambiar entre ellas usa un respaldo completo actualizado. Los datos se conservan en el navegador, no en el ZIP. Mantén copias periódicas y evita editar en varias pestañas a la vez.
+
+SECCIONES
+Agenda · Día, semana, mes y tareas.
+Planificación · Año y lustro. Pulsa Lustro otra vez para pasar a Década. Pulsa Año otra vez para ver las metas.
+Archivo · Notas, valoraciones diarias y resumen semanal.
+Los eventos, diario y registro se separan por mes. Una cuadrícula o semana puede incluir días de otro año. Las tareas, categorías y metas siguen siendo compartidas. Los avisos activos consultan el mes actual. Las exportaciones completas, cambios globales de color, importaciones y sincronización con Firebase pueden leer colecciones completas. La nube sigue usando el formato anterior y no sincroniza las estrellas de los años.

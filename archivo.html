@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="es" class="light">
+<head><script>if(location.protocol==='file:')location.replace('agenda.html'+(location.hash||'#v=notes'))</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Calendario" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Calendario Minimalista</title>
+  <!-- Tailwind CSS -->
+  
+  <!-- Fuente Inter -->
+
+  
+<link rel="stylesheet" href="estilos.css"></head>
+<body data-page="archivo" class="bg-white text-neutral-900 dark:bg-darkBg dark:text-neutral-100 min-h-screen flex flex-col antialiased selection:bg-neutral-900 selection:text-white dark:selection:bg-white dark:selection:text-black">
+
+  <!-- Barra Superior Minimalista -->
+  <header class="w-full border-b border-neutral-200/80 dark:border-darkBorder bg-white/80 dark:bg-darkBg/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-2 sm:py-0 sm:h-16 flex flex-wrap sm:flex-nowrap items-center gap-x-2 sm:gap-x-4 gap-y-1.5">
+
+      <!-- Navegación (fila 2 en celular) -->
+      <div id="navGroup" class="order-4 sm:order-1 flex items-center gap-1 shrink-0">
+          <button id="prevBtn" title="Anterior" class="p-2 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-darkHover transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <button id="todayBtn" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-neutral-200 dark:border-darkBorder hover:bg-neutral-100 dark:hover:bg-darkHover transition">
+            Hoy
+          </button>
+          <button id="nextBtn" title="Siguiente" class="p-2 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-darkHover transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
+      <!-- Título del mes/año -->
+      <h1 id="currentRangeLabel" class="order-1 sm:order-2 flex-1 sm:flex-none min-w-0 text-base sm:text-lg font-medium tracking-tight first-letter:uppercase truncate">
+          <!-- Se llena dinámicamente -->
+        </h1>
+
+      <!-- Contador y resumen semanal, junto al mes -->
+      <div class="hidden lg:flex sm:order-2 items-center gap-2.5 text-[11px] text-neutral-400 dark:text-neutral-500 shrink-0">
+        <span id="eventCounterLabel">0 eventos</span>
+        <button type="button" id="statsBtn" class="px-2.5 py-1 rounded-full border border-neutral-200 dark:border-darkBorder text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-darkHover transition">Resumen semanal</button>
+      </div>
+
+      <button type="button" id="readMode" class="order-2" hidden title="Cambiar modo (T y luego 0)">Edición</button>
+      <!-- Salto de fila solo en celular -->
+      <div class="order-3 basis-full h-0 sm:hidden"></div>
+
+      <nav id="areas" aria-label="Secciones">
+        <a data-area="agenda" href="agenda.html">Agenda</a>
+        <a data-area="planificacion" href="planificacion.html">Planificación</a>
+        <a data-area="archivo" href="archivo.html">Archivo</a>
+      </nav>
+      <!-- Acciones: datos, nuevo, sincronizar, tema -->
+      <div class="order-2 sm:order-4 flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <!-- Menú Exportar / Importar -->
+        <div class="relative" id="dataMenuWrapper">
+          <button id="dataMenuBtn" title="Exportar o importar datos" class="p-2 sm:px-3 sm:py-1.5 rounded-lg border border-neutral-200 dark:border-darkBorder text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            <span class="hidden md:inline">Datos</span>
+          </button>
+
+          <!-- Dropdown discreto -->
+          <div id="dataDropdown" class="hidden absolute right-0 mt-2 w-48 rounded-xl bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder shadow-lg py-1.5 z-40 text-xs">
+            <button id="fullscreenBtn" class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 transition"><span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span>Pantalla completa</button>
+            <button id="notifyBtn" class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 transition"><span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span>Activar avisos</button>
+            <button id="exportJsonBtn" class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 transition">
+              <span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span>
+              Exportar respaldo (JSON)
+            </button>
+            <button id="exportViewBtn" title="Ctrl+Shift+F" class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 transition">
+              <span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span>
+              Exportar vista actual
+            </button>
+            <button type="button" id="liteBtn" class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover" title="Reduce animaciones y desenfoque"></button>
+            <button id="autoBackupBtn" title="Descarga un respaldo JSON los domingos a las 8 p.m. (con la app abierta)" class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 transition">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <span class="flex-1">Respaldo automático</span>
+              <span id="autoBackupState" class="text-[10px] text-neutral-400"></span>
+            </button>
+            <button id="exportCsvBtn" class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 transition">
+              <span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span>
+              Exportar tabla (CSV)
+            </button>
+            <button id="statsMenuBtn" class="lg:hidden w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 transition"><span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span>Resumen semanal</button>
+            <div class="my-1 border-t border-neutral-100 dark:border-darkBorder"></div>
+            <label class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 cursor-pointer transition">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              Importar respaldo JSON
+              <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Botón Nuevo Evento -->
+        <button id="newEventBtn" class="px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-black text-xs font-medium hover:opacity-90 flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          <span class="hidden sm:inline">Nuevo</span>
+        </button>
+
+        <!-- Botón Sincronizar -->
+        <button id="syncBtn" title="Sincronizar" class="relative p-2 rounded-lg border border-neutral-200 dark:border-darkBorder text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-darkHover transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z"/></svg>
+          <span id="syncDot" class="absolute top-1 right-1 w-2 h-2 rounded-full" style="background:#a3a3a3"></span>
+        </button>
+
+
+        <!-- Elegir categorías (tecla Q) -->
+        <div class="relative shrink-0" id="catPickWrapper">
+          <button type="button" id="catPickBtn" title="Elegir categorías (Q)" aria-haspopup="true" aria-expanded="false" class="p-2 sm:px-3 sm:py-1.5 rounded-lg border border-neutral-200 dark:border-darkBorder text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-1.5 whitespace-nowrap transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6l1.500 1.500L8 5M4 12l1.500 1.500L8 11M4 18l1.500 1.500L8 17M12 6h8M12 12h8M12 18h8"/></svg>
+            <span id="catPickLabel" class="hidden md:inline">Elegir</span>
+          </button>
+          <div id="catPickMenu" class="hidden absolute right-0 mt-2 w-80 rounded-xl bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder shadow-lg z-40 text-xs text-neutral-700 dark:text-neutral-200 overflow-hidden">
+            <button type="button" id="catPickAllBtn" class="w-full flex items-center justify-between gap-2 text-left px-3.5 py-2.5 font-semibold border-b border-neutral-100 dark:border-darkBorder hover:bg-neutral-100 dark:hover:bg-darkHover transition"></button>
+            <div id="catPickKindRow" class="flex border-b border-neutral-100 dark:border-darkBorder divide-x divide-neutral-100 dark:divide-darkBorder">
+              <button type="button" id="catPickTasksBtn" class="flex-1 px-2 py-2.5 text-center hover:bg-neutral-100 dark:hover:bg-darkHover transition" title="Mostrar solo las categorías de cosas por hacer">Solo tareas</button>
+              <button type="button" id="catPickRemBtn" class="flex-1 px-2 py-2.5 text-center hover:bg-neutral-100 dark:hover:bg-darkHover transition" title="Mostrar solo las categorías de recordatorios">Solo recordatorios</button>
+            </div>
+            <div id="catPickList" class="max-h-[60vh] overflow-y-auto py-1"></div>
+            <button type="button" id="catManageBtn" class="w-full flex items-center justify-between gap-2 text-left px-3.5 py-2.5 border-t border-neutral-100 dark:border-darkBorder text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-darkHover transition">
+              <span>+ Crear o editar categorías</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Selector Tema Claro / Oscuro -->
+        <button id="themeToggleBtn" title="Cambiar tema" class="p-2 rounded-lg border border-neutral-200 dark:border-darkBorder text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-darkHover transition">
+          <svg id="sparkIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M10 3q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9zM19 2q.3 2.700 3 3-2.700.3-3 3-.3-2.700-3-3 2.700-.3 3-3z"/></svg>
+          <!-- Icono Sol (visible en oscuro) -->
+          <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <!-- Icono Luna (visible en claro) -->
+          <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        </button>
+      </div>
+    </div>
+  <nav aria-label="Vistas" style="display:flex;padding:0 4px 5px"><div id="views">
+          <button data-view="day" title="Día (1)" class="px-2 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">Día</button>
+          <button data-view="week" title="Semana" class="px-2 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">Semana</button>
+          <button data-view="month" title="Mes (3)" class="px-2 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">Mes</button>
+          <button data-view="year" title="Año (4) · toca otra vez para cambiar" class="px-2 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">Año</button>
+          <button data-view="plan" title="Lustro · clic otra vez para Década" class="hidden lg:inline-block px-3 py-1 text-xs font-medium rounded-md transition">Lustro</button>
+          <button data-view="tasks" title="Tareas (5)" class="px-2 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">Tareas</button>
+          <button data-view="notes" title="Notas (5)" class="hidden lg:inline-block px-2 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition">Notas</button>
+<button id="archiveStats" hidden>Resumen semanal</button></div></nav></header>
+
+  <!-- La barra de categorías ya no se muestra: se filtra con "Elegir" (tecla Q). Se conserva oculta por compatibilidad. -->
+  <div class="hidden" aria-hidden="true">
+    <div id="filterBar"><button type="button" id="clearFilterBtn" class="hidden">Mostrar todo</button></div>
+  </div>
+
+  <!-- Contenedor Principal del Calendario -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row gap-4">
+    <div id="calendarContainer" class="flex-1 min-w-0 flex flex-col border border-neutral-200/90 dark:border-darkBorder rounded-2xl overflow-hidden bg-white dark:bg-darkCard shadow-xs">
+      <!-- Renderizado dinámico de Vista Mensual o Semanal -->
+    </div>
+
+    <!-- Panel fijo: agenda del día seleccionado -->
+    <aside id="dayPanel" class="w-full lg:w-80 xl:w-96 shrink-0 lg:sticky lg:top-20 lg:self-start flex flex-col max-h-[calc(100vh-6rem)] border border-neutral-200/90 dark:border-darkBorder rounded-2xl bg-white dark:bg-darkCard overflow-hidden">
+      <div class="px-5 py-4 border-b border-neutral-100 dark:border-darkBorder flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[11px] uppercase tracking-wider text-neutral-400 dark:text-neutral-500 font-medium">Agenda del día</p>
+          <h2 id="dayAgendaTitle" class="text-sm sm:text-base font-semibold first-letter:uppercase leading-snug mt-0.5"></h2>
+        </div>
+        <button id="dayAgendaAddBtn" class="shrink-0 px-3 py-1.5 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-black text-xs font-medium hover:opacity-90 flex items-center gap-1 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          Agregar
+        </button>
+      </div>
+      <div id="dayTasksLabel" class="shrink-0 px-5 pt-3 flex items-center justify-between text-xs">
+        <span class="font-semibold">Por hacer</span>
+        <span id="dayTasksCount" class="text-[11px] text-neutral-400 dark:text-neutral-500"></span>
+      </div>
+      <div id="dayAgendaList" class="px-5 py-3 overflow-y-auto space-y-3 flex-1 min-h-[120px]"></div>
+      <div id="dayRemindersBox" class="hidden shrink-0 border-t border-neutral-100 dark:border-darkBorder bg-neutral-50/60 dark:bg-darkBg/40">
+        <div class="px-5 pt-3 pb-1.5 flex items-center justify-between text-xs">
+          <span class="font-semibold">Recordatorios</span>
+          <span id="dayRemCount" class="text-[11px] text-neutral-400 dark:text-neutral-500"></span>
+        </div>
+        <div id="dayRemindersList" class="px-5 pb-3 space-y-1.5 overflow-y-auto max-h-[26vh]"></div>
+      </div>
+      <div id="dayFinBox" class="shrink-0 px-5 py-4 border-t border-neutral-100 dark:border-darkBorder">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <label for="dayFinInput" class="text-xs font-semibold">Finanzas</label>
+          <span id="dayFinBalance" class="text-xs font-medium tabular-nums"></span>
+        </div>
+        <textarea id="dayFinInput" rows="3" placeholder="-10 coca&#10;+500 venta" spellcheck="false" class="w-full px-3 py-2 rounded-xl text-base sm:text-xs resize-y bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-500"></textarea>
+      </div>
+      <div class="shrink-0 px-5 py-4 border-t border-neutral-100 dark:border-darkBorder">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <label for="dayNoteInput" class="text-xs font-semibold">Nota</label>
+          <span id="dayStars"></span>
+        </div>
+        <textarea id="dayNoteInput" rows="3" placeholder="¿Cómo te fue en el día?" class="w-full px-3 py-2 rounded-xl text-base sm:text-xs resize-y bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-500"></textarea>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: CREAR / EDITAR EVENTO (Con selector HEX)         -->
+  <!-- ========================================================= -->
+  <div id="eventModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 dark:bg-black/70 backdrop-blur-xs">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder shadow-xl max-h-[92dvh] overflow-y-auto transform transition-all">
+      <div class="px-5 py-4 border-b border-neutral-100 dark:border-darkBorder flex items-center justify-between">
+        <h2 id="eventModalTitle" class="text-sm font-semibold tracking-tight">Nuevo evento</h2>
+        <button id="closeEventModalBtn" class="p-1 rounded-lg text-neutral-400 hover:text-neutral-800 dark:hover:text-white transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="eventForm" class="p-5 space-y-4 text-xs">
+        <input type="hidden" id="eventIdInput" />
+
+        <!-- Título -->
+        <div>
+          <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Título</label>
+          <input type="text" id="eventTitleInput" required placeholder="Ej. Revisión de diseño, Reunión..."
+            class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 text-sm transition" />
+        </div>
+
+        <!-- Fecha y Todo el día -->
+        <div class="grid grid-cols-2 gap-3 items-end">
+          <div>
+            <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Fecha</label>
+            <input type="date" id="eventDateInput" required
+              class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition" />
+          </div>
+          <div class="pb-2">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="eventAllDayInput" class="rounded border-neutral-300 dark:border-darkBorder accent-neutral-900 dark:accent-white w-4 h-4" />
+              <span class="text-neutral-700 dark:text-neutral-300 font-medium">Todo el día</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Horas Inicio / Fin -->
+        <div id="timeFieldsWrapper" class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Hora inicio</label>
+            <input type="time" id="eventStartInput" value="09:00"
+              class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition" />
+          </div>
+          <div>
+            <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Hora fin</label>
+            <input type="time" id="eventEndInput" value="10:00"
+              class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition" />
+          </div>
+        </div>
+
+        <!-- Color personalizado con código HEX -->
+        <div>
+          <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Color personalizado (HEX)</label>
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+            <!-- Selector visual nativo -->
+            <input type="color" id="eventColorPicker" value="#2563eb" class="w-9 h-9 rounded-lg cursor-pointer shrink-0 border border-neutral-200 dark:border-darkBorder" />
+            
+            <!-- Input de texto HEX -->
+            <div class="relative flex-1">
+              <input type="text" id="eventHexInput" value="#2563EB" maxlength="7" placeholder="#RRGGBB"
+                class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder font-mono uppercase focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition" />
+              <span id="eventCatHint" class="block mt-1 text-[11px] text-neutral-400 dark:text-neutral-500"></span>
+            </div>
+
+            <!-- Muestras rápidas minimalistas -->
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto" id="colorSwatches">
+            </div>
+          </div>
+        </div>
+
+        <!-- Prioridad -->
+        <div>
+          <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Prioridad (puntito)</label>
+          <select id="eventPrioInput" class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none">
+            <option value="">Automática según la categoría</option>
+            <option value="high">🔴 Importante</option>
+            <option value="mid">🟡 Estaría bien hacerlo</option>
+            <option value="low">⚪ Si no lo haces está bien</option>
+          </select>
+        </div>
+
+        <!-- Notas -->
+        <div>
+          <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Notas (opcional)</label>
+          <textarea id="eventNotesInput" rows="2" placeholder="Detalles, enlace o ubicación..."
+            class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 resize-none transition"></textarea>
+        </div>
+
+        <!-- Acciones -->
+        <div class="pt-2 flex items-center justify-between gap-2">
+          <button type="button" id="deleteEventBtn" class="hidden px-3 py-2 rounded-xl text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 font-medium transition">
+            Eliminar
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="cancelEventBtn" class="px-3.5 py-2 rounded-xl border border-neutral-200 dark:border-darkBorder hover:bg-neutral-100 dark:hover:bg-darkHover font-medium transition">
+              Cancelar
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-black font-medium hover:opacity-90 transition">
+              Guardar
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CREAR / EDITAR TAREA -->
+  <div id="taskModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 dark:bg-black/70 backdrop-blur-xs">
+    <div class="w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-2xl bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder shadow-xl">
+      <div class="px-5 py-4 border-b border-neutral-100 dark:border-darkBorder flex items-center justify-between">
+        <h2 id="taskModalTitle" class="text-sm font-semibold tracking-tight">Nueva tarea</h2>
+        <button id="closeTaskModalBtn" type="button" class="p-1 rounded-lg text-neutral-400 hover:text-neutral-800 dark:hover:text-white transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="taskForm" class="p-5 space-y-4 text-xs">
+        <input type="hidden" id="taskIdInput" />
+        <div>
+          <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Título</label>
+          <input type="text" id="taskTitleInput" required class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Lista</label>
+            <select id="taskStatusInput" class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition"></select>
+          </div>
+          <div class="hidden">
+            <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Categoría</label>
+            <select id="taskCatInput" class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition"></select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Fecha límite (opcional)</label>
+          <input type="date" id="taskDueInput" class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition" />
+        </div>
+        <div>
+          <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Notas (opcional)</label>
+          <textarea id="taskNotesInput" rows="2" class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 resize-none transition"></textarea>
+        </div>
+        <div class="pt-2 flex items-center justify-between gap-2">
+          <button type="button" id="deleteTaskBtn" class="hidden px-3 py-2 rounded-xl text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 font-medium transition">Eliminar</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="cancelTaskBtn" class="px-3.5 py-2 rounded-xl border border-neutral-200 dark:border-darkBorder hover:bg-neutral-100 dark:hover:bg-darkHover font-medium transition">Cancelar</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-black font-medium hover:opacity-90 transition">Guardar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SINCRONIZACIÓN -->
+  <div id="syncModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 dark:bg-black/70 backdrop-blur-xs">
+    <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-neutral-100 dark:border-darkBorder flex items-center justify-between">
+        <h2 class="text-sm font-semibold tracking-tight">Sincronización</h2>
+        <button id="closeSyncModalBtn" type="button" class="p-1 rounded-lg text-neutral-400 hover:text-neutral-800 dark:hover:text-white transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 text-xs space-y-4">
+        <p id="syncStatusText" class="text-neutral-500 dark:text-neutral-400 leading-relaxed"></p>
+
+        <form id="syncForm" class="space-y-3">
+          <div>
+            <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Correo</label>
+            <input type="email" id="syncEmail" required autocomplete="username"
+              class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 text-sm transition" />
+          </div>
+          <div>
+            <label class="block text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">Contraseña</label>
+            <input type="password" id="syncPass" required autocomplete="current-password"
+              class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 text-sm transition" />
+          </div>
+          <p id="syncError" class="text-red-600 dark:text-red-400 min-h-[1em]"></p>
+          <button type="submit" id="syncSubmit" class="w-full px-4 py-2 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-black font-medium hover:opacity-90 transition">Iniciar sesión</button>
+        </form>
+
+        <div id="syncSignedIn" class="hidden space-y-3">
+          <p class="text-neutral-700 dark:text-neutral-300">Sesión: <span id="syncUserEmail" class="font-medium"></span></p>
+          <button type="button" id="syncSignOutBtn" class="w-full px-4 py-2 rounded-xl border border-neutral-200 dark:border-darkBorder hover:bg-neutral-100 dark:hover:bg-darkHover font-medium transition">Cerrar sesión</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CATEGORÍAS -->
+  <div id="catModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 dark:bg-black/70 backdrop-blur-xs">
+    <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-neutral-100 dark:border-darkBorder flex items-center justify-between">
+        <h2 class="text-sm font-semibold tracking-tight">Categorías</h2>
+        <button id="closeCatModalBtn" type="button" class="p-1 rounded-lg text-neutral-400 hover:text-neutral-800 dark:hover:text-white transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 text-xs space-y-4 max-h-[75vh] overflow-y-auto">
+        <div id="catList" class="space-y-1"></div>
+        <form id="catForm" class="space-y-3 pt-3 border-t border-neutral-100 dark:border-darkBorder">
+          <p id="catFormTitle" class="font-medium text-neutral-700 dark:text-neutral-300">Nueva categoría</p>
+          <input type="hidden" id="catKeyInput" />
+          <input type="text" id="catNameInput" maxlength="30" placeholder="Nombre (ej. Calendario UNRC)" autocomplete="off"
+            class="w-full px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 text-sm transition" />
+          <div class="flex items-center gap-2.5">
+            <input type="color" id="catColorPicker" value="#6366F1" class="w-9 h-9 rounded-lg cursor-pointer shrink-0 border border-neutral-200 dark:border-darkBorder" />
+            <input type="text" id="catHexInput" value="#6366F1" maxlength="7" placeholder="#RRGGBB"
+              class="flex-1 px-3 py-2 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200 dark:border-darkBorder font-mono uppercase focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-400 transition" />
+          </div>
+          <p id="catError" class="text-red-600 dark:text-red-400 min-h-[1em]"></p>
+          <div class="flex items-center gap-2">
+            <button type="submit" id="catSaveBtn" class="flex-1 px-4 py-2 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-black font-medium hover:opacity-90 transition">Guardar categoría</button>
+            <button type="button" id="catCancelBtn" class="hidden px-4 py-2 rounded-xl border border-neutral-200 dark:border-darkBorder hover:bg-neutral-100 dark:hover:bg-darkHover font-medium transition">Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RESUMEN SEMANAL -->
+  <div id="statsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 dark:bg-black/70 backdrop-blur-xs">
+    <div class="w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-2xl bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder shadow-xl">
+      <div class="px-5 py-4 border-b border-neutral-100 dark:border-darkBorder flex items-center gap-2">
+        <button type="button" data-stats="prev" title="Semana anterior" class="act">‹</button>
+        <h2 id="statsTitle" class="flex-1 text-center text-sm font-semibold tracking-tight"></h2>
+        <button type="button" data-stats="next" title="Semana siguiente" class="act">›</button>
+        <button type="button" data-stats="close" title="Cerrar" class="act">✕</button>
+      </div>
+      <div id="statsBody" class="p-5 text-xs space-y-4"></div>
+    </div>
+  </div>
+
+  <div id="undoBar" class="hidden fixed left-1/2 -translate-x-1/2 z-50 items-center gap-4 px-4 py-2.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-black text-xs font-medium shadow-lg whitespace-nowrap" style="bottom:max(1.25rem, env(safe-area-inset-bottom))">
+    <span id="undoText"></span><button type="button" id="undoBtn" class="underline font-semibold">Deshacer</button>
+  </div>
+
+  <!-- Notificación Toast discreta -->
+  <div id="toast" style="bottom:max(1.25rem, env(safe-area-inset-bottom))" class="fixed right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div id="toastMessage" class="px-4 py-2.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-black text-xs font-medium shadow-lg">
+      Acción completada
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- LÓGICA DE LA APLICACIÓN                                   -->
+  <!-- ========================================================= -->
+  <script src="calendario.js"></script>
+
+  <!-- ========================================================= -->
+  <!-- SINCRONIZACIÓN CON FIREBASE (Auth + Firestore)            -->
+  <!-- Los datos siguen guardándose primero en este dispositivo. -->
+  <!-- ========================================================= -->
+  <script src="nube.js"></script>
+
+</body>
+</html>
