@@ -172,6 +172,7 @@
       const readBlock=(col,m)=>JSON.parse(localStorage.getItem(baseKey+col+'.'+m)||'[]');
       const readMany=(col,ms)=>[...new Set(ms)].flatMap(m=>readBlock(col,m));
       const readAll=col=>readMany(col,monthsOf(col));
+      const sameId=(a,b)=>String(a)===String(b);
       const active={events:[],diary:[],log:[]};
       function storeBlocks(col,rows,months=active[col]){
         const groups=new Map(months.map(m=>[m,[]]));
@@ -214,7 +215,7 @@
         if(v==='month'){
           const first=new Date(d.getFullYear(),d.getMonth(),1);
           const start=getMondayOfWeek(first);
-          const last=new Date(start);last.setDate(last.getDate()+41);
+          const last=new Date(start);last.setDate(last.getDate()+7*Math.ceil(((first.getDay()+6)%7+new Date(d.getFullYear(),d.getMonth()+1,0).getDate())/7)-1);
           ms=[toDateStr(start).slice(0,7),m,toDateStr(last).slice(0,7)];
           if(!state.selectedAgendaDateStr || state.selectedAgendaDateStr<toDateStr(start) || state.selectedAgendaDateStr>toDateStr(last))
             state.selectedAgendaDateStr=toDateStr(d);
@@ -638,6 +639,7 @@
         low:  { color: '#9ca3af', label: 'Si no lo haces está bien' }
       };
       const CAT_PRIO = { psi: 'high', der: 'high', ing: 'mid', lec: 'mid' };
+      const important=ev=>(ev.priority||CAT_PRIO[categoryOf(ev)])==='high';
       function prioDot(ev, extra = '') {
         const p = PRIOS[ev.priority] || PRIOS[CAT_PRIO[categoryOf(ev)] || 'low'];
         return `<span class="prio ${extra}" style="background:${p.color}" title="${p.label}"></span>`;
@@ -698,7 +700,10 @@
 
         const view = state.view;
         document.body.classList.toggle('fit-month', isDesktop() && view === 'month');
+        document.body.dataset.screen=view;
         const isDay = view === 'day';
+        document.getElementById('dayNoteInput').parentElement.hidden=!isDay;
+        document.getElementById('dayFinBox').hidden=!isDay;
         if (isDay) state.selectedAgendaDateStr = toDateStr(state.currentDate);
         const panel = document.getElementById('dayPanel');
         panel.classList.toggle('hidden', !(view === 'month' || isDay));
@@ -708,7 +713,9 @@
         document.getElementById('navGroup').classList.toggle('hidden', view === 'tasks');
         document.getElementById('filterBar').classList.toggle('hidden', view === 'tasks' || view === 'plan');
         if (view === 'month' || isDay) updateDayPanel();
+        if (view === 'week')state.selectedAgendaDateStr=toDateStr(state.currentDate);
 
+        if(isDay && isDesktop())pageDay();
         if (view === 'month') renderMonthView();
         else if (view === 'week') renderWeekView();
         else if (view === 'year') {
@@ -765,6 +772,7 @@
         const firstDayOfMonth = new Date(year, month, 1);
         const startOffset = (firstDayOfMonth.getDay() + 6) % 7; // Lunes = 0
         const gridStart = new Date(year, month, 1 - startOffset);
+        const rows=Math.ceil((startOffset+new Date(year,month+1,0).getDate())/7);
         const today = new Date();
         const fit = document.body.classList.contains('fit-month');
 
@@ -785,10 +793,10 @@
             }).join('')}
           </div>
           <!-- Cuadrícula 42 días (6 semanas) -->
-          <div class="grid grid-cols-7 grid-rows-6 flex-1 divide-x divide-y divide-neutral-100 dark:divide-darkBorder">
+          <div class="grid grid-cols-7 flex-1 divide-x divide-y divide-neutral-100 dark:divide-darkBorder" style="grid-template-rows:repeat(${rows},minmax(0,1fr))">
         `;
 
-        for (let i = 0; i < 42; i++) {
+        for (let i = 0; i < rows*7; i++) {
           const cellDate = new Date(gridStart);
           cellDate.setDate(gridStart.getDate() + i);
           const dateStr = toDateStr(cellDate);
@@ -796,7 +804,8 @@
           const isToday = isSameDay(cellDate, today);
           const dayOfWeek = cellDate.getDay();
           const isWeekend = dayOfWeek === 0 || dayOfWeek === 6; // Domingo (0) o Sábado (6)
-          const dayEvents = getEventsForDate(dateStr);
+          const dayEvents = getEventsForDate(dateStr).sort((a,b)=>Number(important(b))-Number(important(a)));
+          const reds=dayEvents.filter(important).length;
 
           // Color y estilo del número del día
           let numberColorClass = '';
@@ -812,20 +821,20 @@
 
           html += `
             <div data-date="${dateStr}"
-              class="day-cell ${hasDeadline(dayEvents) ? 'has-deadline' : ''} group min-h-[58px] sm:min-h-[124px] p-1 sm:p-2.5 flex flex-col cursor-pointer transition-colors hover:bg-neutral-50/90 dark:hover:bg-darkHover/60 ${!isCurrentMonth ? 'opacity-40' : ''} ${dateStr === state.selectedAgendaDateStr ? 'bg-neutral-100/80 dark:bg-darkHover/70' : ''}">
+              tabindex="0" class="day-cell ${dateStr===state.selectedAgendaDateStr?'chosen-date':''} ${hasDeadline(dayEvents) ? 'has-deadline' : ''} group min-h-[58px] sm:min-h-[124px] p-1 sm:p-2.5 flex flex-col cursor-pointer transition-colors hover:bg-neutral-50/90 dark:hover:bg-darkHover/60 ${!isCurrentMonth ? 'opacity-40' : ''} ${dateStr === state.selectedAgendaDateStr ? 'bg-neutral-100/80 dark:bg-darkHover/70' : ''}">
               
               <div class="flex flex-col items-center sm:flex-row sm:flex-wrap sm:justify-between mb-0.5 sm:mb-1.5">
                 <span class="w-7 h-7 sm:w-9 sm:h-9 flex items-center justify-center rounded-full text-[1rem] sm:text-[1.4rem] leading-none tracking-tight ${numberColorClass}">
                   ${cellDate.getDate()}
                 </span>
-                ${starsHtml(dateStr, 'stars-cell')}
+                <span class="amount"></span>
               </div>
 
-              <div class="cell-events hidden sm:block space-y-1 overflow-y-auto max-h-[76px] pr-0.5" data-total="${dayEvents.length}">
-                ${dayEvents.slice(0, fit ? 8 : 3).map(ev => `
+              <div class="cell-events hidden sm:block space-y-1 overflow-y-auto max-h-[76px] pr-0.5" data-reds="${reds}" data-total="${dayEvents.length}">
+                ${dayEvents.slice(0, Math.max(reds,fit?14:3)).map(ev => `
                   <div data-event-id="${ev.id}" style="--tone:${tone(evColor(ev))}"
                     class="event-chip month-chip ${deadlineClass(ev)} ${stateClass(ev)} pl-1.5 pr-3 py-0.5 rounded-md text-[11px] leading-tight truncate flex items-center gap-1.5 bg-neutral-100/90 dark:bg-darkBg border border-neutral-200/50 dark:border-darkBorder hover:border-neutral-400 dark:hover:border-neutral-600 transition"
-                    title="${escapeHtml(ev.title)}">
+                    title="${escapeAttr(ev.title)}">
                     <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${evColor(ev)}"></span>
                     <span class="truncate font-medium text-neutral-800 dark:text-neutral-200">
                       ${!ev.allDay && ev.startTime ? `<span class="text-neutral-400 dark:text-neutral-500 font-normal mr-0.5">${ev.startTime}</span>` : ''}${markHtml(ev)}${escapeHtml(ev.title)}
@@ -833,13 +842,8 @@
                     ${prioDot(ev, 'prio-sm')}
                   </div>
                 `).join('')}
-                ${dayEvents.length > (fit ? 8 : 3) || fit ? `
-                  <div class="more-ev text-[10px] font-medium text-neutral-400 dark:text-neutral-500 pl-1" style="${fit && dayEvents.length <= 8 ? 'display:none' : ''}">
-                    +${dayEvents.length - (fit ? 8 : 3)} más
-                  </div>
-                ` : ''}
+                ${!fit && dayEvents.length>Math.max(reds,3)?`<small>+${dayEvents.length-Math.max(reds,3)} más</small>`:''}
               </div>
-              <div class="hidden sm:block mt-auto fin-cell" data-fin-cell="${dateStr}">${finCellHtml(dateStr)}</div>
               <div class="sm:hidden flex flex-wrap justify-center content-start gap-0.5 px-0.5">
                 ${dayEvents.slice(0, 6).map(ev => `<span class="w-1.5 h-1.5 rounded-full" style="background-color: ${evColor(ev)}"></span>`).join('')}
               </div>
@@ -852,38 +856,24 @@
         if (fit) fitMonthChips();
       }
 
-      // Muestra solo los eventos que caben en cada casilla; el resto pasa a "+N más"
-      function fitMonthChips() {
-        // Medir todas las celdas antes de modificar el DOM en cada ronda.
-        let cells = Array.from(calendarContainer.querySelectorAll('.cell-events'), box => ({
-          box, chips: [...box.querySelectorAll('.month-chip')], more: box.querySelector('.more-ev')
-        })).filter(c => c.chips.length);
-        // Recortar en bloque las filas que quedan fuera y luego ajustar el indicador.
-        for (const c of cells) {
-          const bottom=c.box.getBoundingClientRect().bottom+1;
-          c.cut=c.chips.findIndex(el=>el.getBoundingClientRect().bottom>bottom);
-        }
-        for (const c of cells) if(c.cut>=0 && c.more){
-          for(const el of c.chips.splice(c.cut)) el.style.display='none';
-          c.more.textContent='+'+(Number(c.box.dataset.total)-c.cut)+' más';
-          c.more.style.display='';
-        }
-        while (cells.length) {
-          cells = cells.filter(c => c.chips.length && c.box.scrollHeight > c.box.clientHeight + 1);
-          for (const c of cells) {
-            c.chips.pop().style.display = 'none';
-            if (c.more) {
-              c.more.textContent = '+' + (Number(c.box.dataset.total) - c.chips.length) + ' más';
-              c.more.style.display = '';
-            }
-          }
+      function fitMonthChips(){
+        const boxes=Array.from(calendarContainer.querySelectorAll('.cell-events'),box=>({box,h:box.clientHeight}));
+        for(const {box,h} of boxes){
+          const n=+box.dataset.total,urgent=+box.dataset.reds;
+          const lines=Math.max(1,Math.floor((h+1)/17));
+          const total=Math.min(n,Math.max(urgent,lines),box.children.length);
+          Array.from(box.children).forEach((chip,i)=>chip.hidden=i>=total);
+          box.style.overflowY=urgent>lines?'auto':'hidden';
+          const label=box.parentElement.querySelector('.amount');
+          label.textContent=[urgent>lines?'● '+urgent:'',n>total?'+'+(n-total)+' más':''].filter(Boolean).join('  ');
+          label.classList.toggle('urgent',urgent>lines);
         }
       }
       let fitTimer = 0;
       window.addEventListener('resize', () => {
-        if (!document.body.classList.contains('fit-month')) return;
+        if (!['week','month','day'].includes(state.view)) return;
         clearTimeout(fitTimer);
-        fitTimer = setTimeout(() => { if (state.view === 'month') render(); },100);
+        fitTimer = setTimeout(render,100);
       });
 
       // --- VISTA NOTAS: el diario del mes (nota y estrellas de cada día) ---
@@ -990,6 +980,32 @@
         calendarContainer.innerHTML = html + '</div>';
       }
 
+      const pages=new Map();
+      function paginate(box,key,height){
+        box.querySelector('.miniPager')?.remove();
+        const cards=Array.from(box.children);
+        for(const el of cards)el.hidden=false;
+        const available=box.clientHeight-parseFloat(getComputedStyle(box).paddingTop)-parseFloat(getComputedStyle(box).paddingBottom);
+        if(cards.length*height<=available+1)return;
+        const size=Math.max(1,Math.floor((available-29)/height)),count=Math.ceil(cards.length/size);
+        let current=Math.min(pages.get(key)||0,count-1);
+        const nav=document.createElement('div');nav.className='miniPager';
+        nav.innerHTML='<button type="button" data-page-step="-1" aria-label="Página anterior">‹</button><span></span><button type="button" data-page-step="1" aria-label="Página siguiente">›</button>';
+        box.prepend(nav);
+        function draw(){
+          pages.set(key,current);
+          cards.forEach((el,i)=>el.hidden=Math.floor(i/size)!==current);
+          nav.firstElementChild.disabled=current===0;
+          nav.lastElementChild.disabled=current===count-1;
+          nav.querySelector('span').textContent=(current+1)+' / '+count;
+        }
+        nav.onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(b){current+=+b.dataset.pageStep;draw()}};
+        draw();
+      }
+      function pageDay(){
+        if(dayAgendaList.querySelector('[data-agenda-card]'))paginate(dayAgendaList,'day'+state.selectedAgendaDateStr,57);
+        if(dayRemindersList.querySelector('[data-agenda-card]'))paginate(dayRemindersList,'rem'+state.selectedAgendaDateStr,41);
+      }
       function renderDetailedWeek() {
         const monday = getMondayOfWeek(state.currentDate);
         const today = new Date();
@@ -1039,31 +1055,13 @@
                 
               </div>
 
-              <!-- Lista de eventos del día -->
-              <div class="space-y-2 flex-1">
-                ${dayEvents.length === 0 ? `
-                  <div class="h-full flex items-center justify-center text-[11px] text-neutral-300 dark:text-neutral-700 select-none">
-                    Sin eventos
-                  </div>
-                ` : dayEvents.map(ev => `
-                  <div data-event-id="${ev.id}" style="--tone:${tone(evColor(ev))}"
-                    class="event-chip border-l-4 ${deadlineClass(ev)} p-2.5 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200/70 dark:border-darkBorder hover:border-neutral-400 dark:hover:border-neutral-600 transition shadow-2xs"
-                    >
-                    <div class="text-[10px] font-medium text-neutral-400 dark:text-neutral-500 mb-0.5">
-                      ${ev.allDay ? 'Todo el día' : `${ev.startTime || ''}${ev.endTime ? ' – ' + ev.endTime : ''}`}
-                    </div>
-                    <div class="text-xs font-medium text-neutral-900 dark:text-neutral-100 leading-snug ${stateClass(ev)}">
-                      ${markHtml(ev)}${escapeHtml(ev.title)}
-                    </div>
-                    ${ev.notes ? `
-                      <p class="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1 line-clamp-2">
-                        ${escapeHtml(ev.notes)}
-                      </p>
-                    ` : ''}
-                    <div class="mt-1.5">${actsHtml(ev, 'event', 'acts-sm')}</div>
+              <div class="weekItems">
+                ${dayEvents.length ? dayEvents.map(ev=>`
+                  <div class="event-chip weekRow ${deadlineClass(ev)}" data-event-id="${escapeAttr(ev.id)}" style="--tone:${tone(evColor(ev))}" title="${escapeAttr(ev.title)}">
+                    <span class="weekTitle ${stateClass(ev)}">${markHtml(ev)}${escapeHtml(ev.title)}</span>
+                    <div><time>${ev.allDay?'Todo el día':escapeHtml(ev.startTime||'')}</time>${actsHtml(ev,'event','acts-sm')}</div>
                     ${prioDot(ev)}
-                  </div>
-                `).join('')}
+                  </div>`).join('') : '<small>Sin eventos</small>'}
               </div>
             </div>
           `;
@@ -1071,12 +1069,14 @@
 
         html += `</div>`;
         calendarContainer.innerHTML = html;
+        for(const box of calendarContainer.querySelectorAll('.weekItems'))paginate(box,'week'+box.parentElement.dataset.date,46);
       }
 
       // --- INTERACCIÓN CON CELDAS Y EVENTOS (Incluyendo Alt + Clic) ---
       calendarContainer.addEventListener('click', (e) => {
         const dayCell = e.target.closest('.day-cell');
-        if (!dayCell) return;
+        if (!dayCell || e.target.closest('[data-page-step],[data-act]')) return;
+        if(state.view==='month'){openDayAgendaModal(dayCell.dataset.date);return}
 
         const dateStr = dayCell.dataset.date;
 
@@ -1093,7 +1093,7 @@
         if (eventChip) {
           e.stopPropagation();
           const evId = eventChip.dataset.eventId;
-          const ev = state.events.find(item => item.id === evId);
+          const ev = state.events.find(item => sameId(item.id,evId));
           if (ev) openEventModal(ev);
           return;
         }
@@ -1107,7 +1107,15 @@
       // El panel derecho está siempre visible: solo cambia el día seleccionado
       function openDayAgendaModal(dateStr) {
         state.selectedAgendaDateStr = dateStr;
-        render();
+        for(const cell of calendarContainer.querySelectorAll('.day-cell')){
+          const chosen=cell.dataset.date===dateStr;
+          cell.classList.toggle('bg-neutral-100/80',chosen);
+          cell.classList.toggle('dark:bg-darkHover/70',chosen);
+          cell.classList.toggle('chosen-date',chosen);
+        }
+        updateDayPanel();
+        dayAgendaList.scrollTop=dayRemindersList.scrollTop=0;
+        dismissPreview();
       }
 
       function closeDayAgendaModal() { /* el panel no se cierra */ }
@@ -1188,14 +1196,14 @@
         dayAgendaTitle.textContent = formatLongDateEs(state.selectedAgendaDateStr);
         renderDayAgendaList();
         const date = state.selectedAgendaDateStr;
+        if(state.view!=='day')return;
         // no pisar lo que se está escribiendo
         if (dayNoteInput.dataset.date !== date || document.activeElement !== dayNoteInput) {
           dayNoteInput.dataset.date = date;
           dayNoteInput.value = diaryOf(date).note;
         }
         document.getElementById('dayStars').innerHTML = starsHtml(date, 'stars-lg');
-        // finanzas: solo en la vista mensual
-        document.getElementById('dayFinBox').classList.toggle('hidden', state.view !== 'month');
+
         if (dayFinInput.dataset.date !== date || document.activeElement !== dayFinInput) {
           dayFinInput.dataset.date = date;
           dayFinInput.value = diaryOf(date).fin || '';
@@ -1205,7 +1213,7 @@
 
       function agendaCardHtml(ev) {
         return `
-          <div data-agenda-card="${ev.id}" style="--tone:${tone(evColor(ev))}" class="select-none p-3.5 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200/80 dark:border-darkBorder transition-opacity ${ev.done || ev.missed ? 'opacity-60' : ''}">
+          <div data-agenda-card="${ev.id}" style="--tone:${tone(evColor(ev))}" title="${escapeAttr([ev.title,ev.notes].filter(Boolean).join(String.fromCharCode(10)))}" class="agendaRow select-none p-3.5 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200/80 dark:border-darkBorder transition-opacity ${ev.done || ev.missed ? 'opacity-60' : ''}">
             ${prioDot(ev)}
             <div class="flex items-start gap-3 min-w-0">
               <span class="w-3 h-3 rounded-full mt-1 shrink-0" style="background-color: ${evColor(ev)}"></span>
@@ -1263,8 +1271,8 @@
         const remBox = document.getElementById('dayRemindersBox');
         document.getElementById('dayTasksCount').textContent = todo.length ? `${todo.filter(ev => ev.done).length}/${todo.length}` : '';
         document.getElementById('dayRemCount').textContent = rems.length ? String(rems.length) : '';
-        remBox.classList.toggle('hidden', rems.length === 0);
-        dayRemindersList.innerHTML = rems.map(reminderCardHtml).join('');
+        remBox.classList.toggle('hidden', !rems.length && state.view!=='day');
+        dayRemindersList.innerHTML = rems.map(reminderCardHtml).join('')||'<p class="text-xs text-neutral-400">Sin recordatorios</p>';
 
         if (events.length === 0) {
           dayAgendaList.innerHTML = `
@@ -1296,7 +1304,7 @@
       const onAgendaClick = (e) => {
         const editBtn = e.target.closest('[data-agenda-edit]');
         if (editBtn) {
-          const ev = state.events.find(item => item.id === editBtn.dataset.agendaEdit);
+          const ev = state.events.find(item => sameId(item.id,editBtn.dataset.agendaEdit));
           if (ev) {
             closeDayAgendaModal();
             openEventModal(ev);
@@ -1307,7 +1315,7 @@
         const delBtn = e.target.closest('[data-agenda-delete]');
         if (delBtn) {
           const id = delBtn.dataset.agendaDelete;
-          state.events = state.events.filter(item => item.id !== id);
+          state.events = state.events.filter(item => !sameId(item.id,id));
           saveEvents();
           renderDayAgendaList();
           render();
@@ -1418,8 +1426,8 @@
         const id = eventIdInput.value;
 
         const payload = {
-          ...(state.events.find(i => i.id === id) || {}),
-          id: id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
+          ...(state.events.find(i => sameId(i.id,id)) || {}),
+          id: state.events.find(i=>sameId(i.id,id))?.id ?? (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
           title,
           date: eventDateInput.value,
           allDay: eventAllDayInput.checked,
@@ -1427,13 +1435,13 @@
           endTime: eventAllDayInput.checked ? '' : eventEndInput.value,
           color: validHex,
           notes: eventNotesInput.value.trim(),
-          done: id ? !!(state.events.find(i => i.id === id) || {}).done : false,
+          done: id ? !!(state.events.find(i => sameId(i.id,id)) || {}).done : false,
           priority: document.getElementById('eventPrioInput').value
         };
         if (!payload.priority) delete payload.priority;
 
         if (id) {
-          const idx = state.events.findIndex(item => item.id === id);
+          const idx = state.events.findIndex(item => sameId(item.id,id));
           if (idx !== -1) state.events[idx] = payload;
           showToast('Evento actualizado');
         } else {
@@ -1450,7 +1458,7 @@
       deleteEventBtn.addEventListener('click', () => {
         const id = eventIdInput.value;
         if (!id) return;
-        state.events = state.events.filter(item => item.id !== id);
+        state.events = state.events.filter(item => !sameId(item.id,id));
         saveEvents();
         closeEventModal();
         render();
@@ -1907,12 +1915,12 @@
         const overdue = t.due && !done && t.due < toDateStr(new Date());
         const due = t.due ? parseDateStr(t.due) : null;
         return `
-          <div data-task-id="${t.id}" class="task-card p-3 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200/80 dark:border-darkBorder ${done || t.missed ? 'opacity-60' : ''}">
+          <div data-task-id="${t.id}" title="${escapeAttr([t.title,t.notes].filter(Boolean).join(String.fromCharCode(10)))}" class="task-card p-3 rounded-xl bg-neutral-50 dark:bg-darkBg border border-neutral-200/80 dark:border-darkBorder ${done || t.missed ? 'opacity-60' : ''}">
             <div class="flex items-start gap-3">
               <div class="min-w-0 flex-1">
                 <p class="text-sm leading-snug ${done ? 'line-through text-neutral-400' : ''}">${markHtml(t)}${escapeHtml(t.title)}</p>
                 ${due ? `<p class="mt-1 text-[11px] ${overdue ? 'text-red-600 font-medium' : 'text-neutral-500'}">${due.getDate()} ${MONTHS_ES[due.getMonth()].slice(0, 3)}</p>` : ''}
-                ${t.notes ? `<p class="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1 line-clamp-2">${escapeHtml(t.notes)}</p>` : ''}
+
                 <div class="mt-1.5">${actsHtml(t, 'task')}</div>
               </div>
               <button type="button" data-task-edit="${t.id}" title="Editar" class="px-1.5 text-neutral-400">✎</button>
@@ -1975,6 +1983,7 @@
       // Arrastrar una tarea a otra lista
       let dragId = null;
       calendarContainer.addEventListener('dragstart', (e) => {
+        if(e.target.closest('button,.acts')){e.preventDefault();return}
         const card = e.target.closest && e.target.closest('[data-task-id]');
         if (!card) return;
         dragId = card.dataset.taskId;
@@ -1989,7 +1998,7 @@
         const col = e.target.closest('[data-drop]');
         if (!dragId || !col) return;
         e.preventDefault();
-        const t = tasks.find(x => x.id === dragId);
+        const t = tasks.find(x => sameId(x.id,dragId));
         dragId = null;
         if (!t || t.status === col.dataset.drop) return;
         t.status = col.dataset.drop;
@@ -2007,7 +2016,7 @@
         undoTimer = setTimeout(hideUndo, 5000);
       }
       function deleteTaskWithUndo(id) {
-        const index = tasks.findIndex(t => t.id === id);
+        const index = tasks.findIndex(t => sameId(t.id,id));
         if (index === -1) return;
         const task = tasks[index];
         tasks.splice(index, 1);
@@ -2442,7 +2451,7 @@
       const cleanTitle = t => String(t||'').replace(/^tesis\s*(?:[·:–—-]\s*)?fase\s*[12]\s*[·:–—-]\s*(?=\S)/i,'');
       const reader = document.getElementById('readMode');
       let readOn=false, prefixTime=-Infinity, closeTimer, lastBar;
-      const eligible=()=>state.view==='year'||(state.view==='plan' && state.planMode!==1);
+      const eligible=()=>state.view==='month'||state.view==='year'||(state.view==='plan' && state.planMode!==1);
       const reading=()=>eligible()&&readOn;
       function dismissPreview(){clearTimeout(closeTimer);planTip.classList.add('hidden');lastBar=null}
       function syncReading(){
@@ -2461,6 +2470,36 @@
         if(e.key.toLowerCase()==='t')prefixTime=performance.now();
         if(e.key==='0'&&performance.now()-prev<1600){e.preventDefault();reader.click()}
       },true);
+      function monthPreview(e){
+        if(state.view!=='month'||!reading())return;
+        const cell=e.target.closest('.day-cell');
+        if(!cell)return;
+        clearTimeout(closeTimer);
+        if(cell===lastBar)return;
+        lastBar=cell;
+        const day=cell.dataset.date,items=getEventsForDate(day);
+        planTip.innerHTML='<strong>'+escapeHtml(formatLongDateEs(day))+'</strong>'+
+          (items.map(ev=>`<div class="previewItem ${stateClass(ev)}" style="border-left:3px solid ${tone(evColor(ev))}"><time>${ev.allDay?'Todo el día':escapeHtml([ev.startTime,ev.endTime].filter(Boolean).join(' – '))}</time>${important(ev)?'<b style="color:#dc2626"> ●</b>':''}<br>${markHtml(ev)}${escapeHtml(ev.title)}</div>`).join('')||'<div>Sin actividades</div>');
+        planTip.classList.remove('hidden');
+        planTip.scrollTop=0;
+        planTip.classList.toggle('passThrough',planTip.scrollHeight<=planTip.clientHeight);
+        const r=cell.getBoundingClientRect(),w=planTip.offsetWidth,h=planTip.offsetHeight;
+        planTip.style.left=Math.max(6,r.right+w<innerWidth-6?r.right-2:r.left-w+2)+'px';
+        planTip.style.top=Math.max(6,Math.min(r.top,innerHeight-h-8))+'px';
+      }
+      calendarContainer.addEventListener('mouseover',monthPreview);
+      calendarContainer.addEventListener('focusin',monthPreview);
+      calendarContainer.addEventListener('mouseout',e=>{
+        if(state.view==='month'&&reading()&&lastBar&&!lastBar.contains(e.relatedTarget))
+          closeTimer=setTimeout(dismissPreview,160);
+      });
+      calendarContainer.addEventListener('keydown',e=>{
+        if(state.view==='month'&&e.target.matches('.day-cell')&&['Enter',' '].includes(e.key)){
+          e.preventDefault();openDayAgendaModal(e.target.dataset.date)
+        }
+      });
+      document.addEventListener('keydown',e=>{if(e.key==='Escape')dismissPreview()});
+
       function preview(bar){
         clearTimeout(closeTimer);
         if(lastBar===bar&&!planTip.classList.contains('hidden'))return;
@@ -2594,7 +2633,7 @@
       calendarContainer.addEventListener('click', (e) => {
         const edit = e.target.closest('[data-task-edit]');
         if (edit) {
-          const t = tasks.find(x => x.id === edit.dataset.taskEdit);
+          const t = tasks.find(x => sameId(x.id,edit.dataset.taskEdit));
           if (t) openTaskModal(t);
           return;
         }
@@ -2725,13 +2764,13 @@
         if (!title) return;
         const id = taskIdInput.value;
         const payload = {
-          ...(tasks.find(x => x.id === id) || {}),
-          id: id || newId(), title,
+          ...(tasks.find(x => sameId(x.id,id)) || {}),
+          id: tasks.find(i=>sameId(i.id,id))?.id ?? newId(), title,
           status: taskStatusInput.value, cat: taskCatInput.value,
           due: taskDueInput.value, notes: taskNotesInput.value.trim(),
-          done: !!(tasks.find(x => x.id === id) || {}).done
+          done: !!(tasks.find(x => sameId(x.id,id)) || {}).done
         };
-        const idx = tasks.findIndex(x => x.id === id);
+        const idx = tasks.findIndex(x => sameId(x.id,id));
         if (idx !== -1) tasks[idx] = payload; else tasks.push(payload);
         saveTasks(); closeTaskModal(); render();
         showToast(id ? 'Tarea actualizada' : 'Tarea guardada');
@@ -2739,7 +2778,7 @@
       deleteTaskBtn.addEventListener('click', () => {
         const id = taskIdInput.value;
         if (!id) return;
-        tasks = tasks.filter(x => x.id !== id);
+        tasks = tasks.filter(x => !sameId(x.id,id));
         saveTasks(); closeTaskModal(); render();
         showToast('Tarea eliminada');
       });
@@ -2909,7 +2948,7 @@
       function nextDay(dateStr) { const d = parseDateStr(dateStr); d.setDate(d.getDate() + 1); return toDateStr(d); }
 
       function setStatus(kind, id, act) {
-        const find = () => (kind === 'event' ? state.events : tasks).find(x => x.id === id);
+        const find = () => (kind === 'event' ? state.events : tasks).find(x => sameId(x.id,id));
         const item = find();
         if (!item) return;
         const today = toDateStr(new Date());
@@ -2934,7 +2973,7 @@
             selectBlocks('log',[date.slice(0,7)]);
             if(kind==='event')selectBlocks('events',[date.slice(0,7),to.slice(0,7)]);
             const list = kind === 'event' ? state.events : tasks;
-            const i = list.findIndex(x => x.id === id);
+            const i = list.findIndex(x => sameId(x.id,id));
             if (i === -1) return;
             list[i] = before;
             writeRecord(before, kind, date, previous ? previous.status : '', previous && previous.to);
@@ -2947,7 +2986,7 @@
         item.done = act === 'done' && on;
         if (act === 'missed' && on) item.missed = true; else delete item.missed;
         writeRecord(item, kind, date, on ? act : '');
-        if (kind === 'task' && act === 'done') tasks = tasks.filter(x => x.id !== id).concat(item);
+        if (kind === 'task' && act === 'done') tasks = tasks.filter(x => !sameId(x.id,id)).concat(item);
         persist();
       }
 
@@ -2956,7 +2995,7 @@
         const b = e.target.closest('[data-act]');
         if (!b) return;
         e.preventDefault();
-        e.stopPropagation();
+        e.stopImmediatePropagation();
         setStatus(b.dataset.kind, b.dataset.id, b.dataset.act);
       }, true);
 
@@ -3083,7 +3122,8 @@
       function updateAreas(){
         const k=areaFor(state.view);
         if(!fileMode && page!==k){location.assign(linkFor(k,state.view));return false}
-        if(!fileMode && location.hash)history.replaceState(null,'',location.pathname+'#v='+state.view+'&d='+toDateStr(state.currentDate));
+        const hash='#v='+state.view+'&d='+toDateStr(state.currentDate);
+        if(!fileMode && location.hash && location.hash!==hash)try{history.replaceState(null,'',location.pathname+hash)}catch{}
         if(k==='archivo' || state.view==='year')state.selectedAgendaDateStr=toDateStr(state.currentDate);
         if(state.view!=='plan')state.planStart=state.currentDate.getFullYear();
         localStorage.setItem('vista_'+k,state.view);
