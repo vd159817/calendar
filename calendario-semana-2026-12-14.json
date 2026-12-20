@@ -1,0 +1,1522 @@
+{
+  "app": "Calendario Minimalista",
+  "partial": true,
+  "view": "week",
+  "exportedAt": "2026-12-20T22:47:50.007Z",
+  "events": [
+    {
+      "id": "real-004",
+      "title": "Fecha límite · Actividad integradora",
+      "date": "2026-12-16",
+      "allDay": true,
+      "done": true,
+      "startTime": "",
+      "endTime": "",
+      "color": "#2563EB",
+      "notes": ""
+    },
+    {
+      "id": "cartas-003",
+      "title": "Lectura · Cartas a un estudiante de derecho: examen (repaso 3, a los 7 días)",
+      "date": "2026-12-15",
+      "allDay": false,
+      "done": true,
+      "startTime": "20:00",
+      "endTime": "20:15",
+      "color": "#10B981",
+      "notes": "Repaso de 15 min. Autoexamen: 5 preguntas abiertas sobre el libro, respondidas de memoria y luego corregidas con el texto."
+    },
+    {
+      "id": "psico-009",
+      "title": "30.5 · Lectura de antología",
+      "date": "2026-12-20",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#8B5CF6",
+      "notes": "",
+      "moves": 6,
+      "origDate": "2026-12-14"
+    },
+    {
+      "id": "psico-010",
+      "title": "30.5 · Actividad 1 (semana 2)",
+      "date": "2026-12-18",
+      "allDay": true,
+      "done": true,
+      "startTime": "",
+      "endTime": "",
+      "color": "#8B5CF6",
+      "notes": "",
+      "moves": 3,
+      "origDate": "2026-12-15"
+    },
+    {
+      "id": "psico-011",
+      "title": "30.5 · Actividad 2 (semana 2)",
+      "date": "2026-12-20",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#8B5CF6",
+      "notes": "",
+      "moves": 4,
+      "origDate": "2026-12-16"
+    },
+    {
+      "id": "psico-012",
+      "title": "30.5 · Se abre el examen 2",
+      "date": "2026-12-20",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#8B5CF6",
+      "notes": "",
+      "origDate": "2026-12-18",
+      "moves": 2
+    },
+    {
+      "id": "psico-013",
+      "title": "30.5 · Fecha límite · Semana 2",
+      "date": "2026-12-20",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#8B5CF6",
+      "notes": ""
+    },
+    {
+      "id": "psico-024",
+      "title": "30.5 · Probable clase",
+      "date": "2026-12-17",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#8B5CF6",
+      "notes": "Sin confirmar.",
+      "missed": true
+    },
+    {
+      "id": "derecho-002",
+      "title": "Derecho 1.5 · Protocolo de diseño social: investigar y esquema",
+      "date": "2026-12-14",
+      "allDay": true,
+      "done": true,
+      "startTime": "",
+      "endTime": "",
+      "color": "#2563EB",
+      "notes": "Parte 1 de 2: investigar y plantear el esquema. Fecha límite: 16 de diciembre (Actividad integradora). Objetivo: fuentes y estructura del protocolo.",
+      "moves": 5,
+      "origDate": "2026-12-09"
+    },
+    {
+      "id": "derecho-003",
+      "title": "Derecho 1.6 · Protocolo con 2 estrategias/técnicas de investigación: investigar y esquema",
+      "date": "2026-12-15",
+      "allDay": true,
+      "done": true,
+      "startTime": "",
+      "endTime": "",
+      "color": "#2563EB",
+      "notes": "Parte 1 de 2: investigar y plantear el esquema. Fecha límite: 16 de diciembre (Actividad integradora). Objetivo: elegir las 2 técnicas y esquematizar el protocolo.",
+      "moves": 4,
+      "origDate": "2026-12-11"
+    },
+    {
+      "id": "derecho-005",
+      "title": "Derecho 1.5 · Protocolo de diseño social: redactar",
+      "date": "2026-12-14",
+      "allDay": true,
+      "done": true,
+      "startTime": "",
+      "endTime": "",
+      "color": "#2563EB",
+      "notes": "Parte 2 de 2: redactar a partir del esquema. Fecha límite: 16 de diciembre (Actividad integradora).",
+      "moves": 1,
+      "origDate": "2026-12-13"
+    },
+    {
+      "id": "derecho-006",
+      "title": "Derecho 1.6 · Protocolo con 2 estrategias/técnicas de investigación: redactar",
+      "date": "2026-12-15",
+      "allDay": true,
+      "done": true,
+      "startTime": "",
+      "endTime": "",
+      "color": "#2563EB",
+      "notes": "Parte 2 de 2: redactar a partir del esquema. Fecha límite: 16 de diciembre (Actividad integradora). El 15 queda libre para revisar las tres entregas.",
+      "moves": 1,
+      "origDate": "2026-12-14"
+    },
+    {
+      "id": "ejercicio-004",
+      "title": "Ejercicio · sesión 1 de 4",
+      "date": "2026-12-14",
+      "allDay": false,
+      "done": false,
+      "startTime": "07:00",
+      "endTime": "07:45",
+      "color": "#F97316",
+      "notes": "Semana de 4 sesiones.",
+      "missed": true
+    },
+    {
+      "id": "ejercicio-005",
+      "title": "Ejercicio · sesión 2 de 4",
+      "date": "2026-12-16",
+      "allDay": false,
+      "done": false,
+      "startTime": "07:00",
+      "endTime": "07:45",
+      "color": "#F97316",
+      "notes": "Semana de 4 sesiones.",
+      "missed": true
+    },
+    {
+      "id": "ejercicio-006",
+      "title": "Ejercicio · sesión 3 de 4",
+      "date": "2026-12-18",
+      "allDay": false,
+      "done": false,
+      "startTime": "07:00",
+      "endTime": "07:45",
+      "color": "#F97316",
+      "notes": "Semana de 4 sesiones.",
+      "missed": true
+    },
+    {
+      "id": "ejercicio-007",
+      "title": "Ejercicio · sesión 4 de 4",
+      "date": "2026-12-19",
+      "allDay": false,
+      "done": false,
+      "startTime": "07:00",
+      "endTime": "07:45",
+      "color": "#F97316",
+      "notes": "Semana de 4 sesiones.",
+      "missed": true
+    },
+    {
+      "id": "unrc-036",
+      "title": "UNRC · Cierre del segundo bloque (2026-2)",
+      "date": "2026-12-16",
+      "allDay": true,
+      "done": true,
+      "startTime": "",
+      "endTime": "",
+      "color": "#14B8A6",
+      "notes": "Etiqueta: Calendario UNRC. Cierre del segundo bloque del periodo 2026-2."
+    },
+    {
+      "id": "unrc-037",
+      "title": "UNRC · Interbloque (17 – 19 dic)",
+      "date": "2026-12-17",
+      "allDay": true,
+      "done": true,
+      "startTime": "",
+      "endTime": "",
+      "color": "#14B8A6",
+      "notes": "Etiqueta: Calendario UNRC. Del 17 al 19 de diciembre de 2026."
+    },
+    {
+      "id": "unrc-038",
+      "title": "UNRC · Fin de clases (2026-2)",
+      "date": "2026-12-19",
+      "allDay": true,
+      "done": true,
+      "startTime": "",
+      "endTime": "",
+      "color": "#14B8A6",
+      "notes": "Etiqueta: Calendario UNRC. Fin de clases del periodo lectivo 2026-2."
+    },
+    {
+      "id": "ingles-006",
+      "title": "Inglés 1 h · hablar y shadowing",
+      "date": "2026-12-14",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#EAB308",
+      "notes": "1) 20 min · Gramática (English Grammar in Use): past simple vs past continuous. Haz la lección y sus ejercicios.\n2) 20 min · Hablar con la IA (modo voz): \"Conversemos en inglés. Hazme preguntas para que use past simple vs past continuous y corrige mis errores al final\".\n3) 20 min · Shadowing: elige un audio de 1–2 min con transcripción. Escúchalo, repítelo encima 5 veces y grábate la última.",
+      "missed": true
+    },
+    {
+      "id": "ingles-007",
+      "title": "Inglés 1 h · escritura y vocabulario",
+      "date": "2026-12-15",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#EAB308",
+      "notes": "1) 20 min · Gramática (English Grammar in Use): past simple vs past continuous. Haz la lección y sus ejercicios.\n2) 20 min · Escribir con la IA: texto de 120 palabras usando past simple vs past continuous. Pide corrección explicada y reescríbelo.\n3) 20 min · Vocabulario: 10 expresiones nuevas, cada una en una frase tuya. Repasa las de la semana anterior.",
+      "missed": true
+    },
+    {
+      "id": "ingles-008",
+      "title": "Inglés 1 h · hablar y dictado",
+      "date": "2026-12-16",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#EAB308",
+      "notes": "1) 20 min · Gramática (English Grammar in Use): past simple vs past continuous. Haz la lección y sus ejercicios.\n2) 20 min · Hablar con la IA (modo voz): \"Conversemos en inglés. Hazme preguntas para que use past simple vs past continuous y corrige mis errores al final\".\n3) 20 min · Dictado: escribe lo que oyes en un audio de 1 min, compara con la transcripción y marca lo que no entendiste.",
+      "missed": true
+    },
+    {
+      "id": "ingles-009",
+      "title": "Inglés 1 h · escritura y lectura académica",
+      "date": "2026-12-17",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#EAB308",
+      "notes": "1) 20 min · Gramática (English Grammar in Use): past simple vs past continuous. Haz la lección y sus ejercicios.\n2) 20 min · Escribir con la IA: texto de 120 palabras usando past simple vs past continuous. Pide corrección explicada y reescríbelo.\n3) 20 min · Lee un abstract de psicología en inglés y resúmelo en 3 frases sin copiar.",
+      "missed": true
+    },
+    {
+      "id": "ingles-010",
+      "title": "Inglés 1 h · hablar y shadowing",
+      "date": "2026-12-18",
+      "allDay": true,
+      "done": true,
+      "startTime": "",
+      "endTime": "",
+      "color": "#EAB308",
+      "notes": "1) 20 min · Gramática (English Grammar in Use): past simple vs past continuous. Haz la lección y sus ejercicios.\n2) 20 min · Hablar con la IA (modo voz): \"Conversemos en inglés. Hazme preguntas para que use past simple vs past continuous y corrige mis errores al final\".\n3) 20 min · Shadowing: elige un audio de 1–2 min con transcripción. Escúchalo, repítelo encima 5 veces y grábate la última."
+    },
+    {
+      "id": "ingles-011",
+      "title": "Inglés 1 h · repaso semanal",
+      "date": "2026-12-19",
+      "allDay": true,
+      "done": true,
+      "startTime": "",
+      "endTime": "",
+      "color": "#EAB308",
+      "notes": "1) 20 min · Gramática (English Grammar in Use): past simple vs past continuous. Haz la lección y sus ejercicios.\n2) 20 min · Hablar y escribir con la IA: cuenta tu semana en voz alta y luego por escrito.\n3) 20 min · Repaso: tus errores de la semana y las expresiones nuevas. Pide a la IA un mini examen sobre ellos."
+    },
+    {
+      "id": "crimen-007",
+      "title": "Lectura · Crimen y castigo (15 min)",
+      "date": "2026-12-14",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#10B981",
+      "notes": "Mínimo 15 minutos.",
+      "missed": true
+    },
+    {
+      "id": "crimen-008",
+      "title": "Lectura · Crimen y castigo (15 min)",
+      "date": "2026-12-15",
+      "allDay": true,
+      "done": true,
+      "startTime": "",
+      "endTime": "",
+      "color": "#10B981",
+      "notes": "Mínimo 15 minutos."
+    },
+    {
+      "id": "crimen-009",
+      "title": "Lectura · Crimen y castigo (15 min)",
+      "date": "2026-12-16",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#10B981",
+      "notes": "Mínimo 15 minutos.",
+      "missed": true
+    },
+    {
+      "id": "crimen-010",
+      "title": "Lectura · Crimen y castigo (15 min)",
+      "date": "2026-12-17",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#10B981",
+      "notes": "Mínimo 15 minutos.",
+      "missed": true
+    },
+    {
+      "id": "crimen-011",
+      "title": "Lectura · Crimen y castigo (15 min)",
+      "date": "2026-12-18",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#10B981",
+      "notes": "Mínimo 15 minutos.",
+      "missed": true
+    },
+    {
+      "id": "crimen-012",
+      "title": "Lectura · Crimen y castigo (15 min)",
+      "date": "2026-12-19",
+      "allDay": true,
+      "done": true,
+      "startTime": "",
+      "endTime": "",
+      "color": "#10B981",
+      "notes": "Mínimo 15 minutos."
+    },
+    {
+      "id": "crimen-013",
+      "title": "Lectura · Crimen y castigo (15 min)",
+      "date": "2026-12-20",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#10B981",
+      "notes": "Mínimo 15 minutos."
+    },
+    {
+      "id": "lectura-006",
+      "title": "Lectura 1 h · Fundamentos de Filosofía (3/10)",
+      "date": "2026-12-14",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#10B981",
+      "notes": "Aprox. 20 páginas.\nPrimeros 15 min: un repaso de la lista Repasos, si hay pendiente.",
+      "missed": true
+    },
+    {
+      "id": "lectura-007",
+      "title": "Lectura 1 h · Ábalos Tenorio (4/5)",
+      "date": "2026-12-15",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#10B981",
+      "notes": "La estatalidad en transformación, págs. 57–78\nPrimeros 15 min: un repaso de la lista Repasos, si hay pendiente.",
+      "missed": true
+    },
+    {
+      "id": "lectura-008",
+      "title": "Lectura 1 h · Fundamentos de Filosofía (4/10)",
+      "date": "2026-12-16",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#10B981",
+      "notes": "Aprox. 20 páginas.\nPrimeros 15 min: un repaso de la lista Repasos, si hay pendiente.",
+      "missed": true
+    },
+    {
+      "id": "lectura-009",
+      "title": "Lectura 1 h · Ábalos Tenorio (5/5)",
+      "date": "2026-12-17",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#10B981",
+      "notes": "La estatalidad en transformación, págs. 79–100\nPrimeros 15 min: un repaso de la lista Repasos, si hay pendiente.",
+      "missed": true
+    },
+    {
+      "id": "lectura-010",
+      "title": "Lectura 1 h · Fundamentos de Filosofía (5/10)",
+      "date": "2026-12-18",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#10B981",
+      "notes": "Aprox. 20 páginas.\nPrimeros 15 min: un repaso de la lista Repasos, si hay pendiente.",
+      "missed": true
+    },
+    {
+      "id": "lectura-011",
+      "title": "Lectura 1 h · Fundamentos de Filosofía (6/10)",
+      "date": "2026-12-19",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#10B981",
+      "notes": "Aprox. 20 páginas.\nPrimeros 15 min: un repaso de la lista Repasos, si hay pendiente.",
+      "missed": true
+    },
+    {
+      "id": "afc-001",
+      "title": "Lectura · Análisis funcional de la conducta: resumen (15 min)",
+      "date": "2026-12-17",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#10B981",
+      "notes": "",
+      "missed": true
+    },
+    {
+      "id": "afc-002",
+      "title": "Lectura · Análisis funcional de la conducta: estudiar las gráficas (30 min)",
+      "date": "2026-12-19",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#10B981",
+      "notes": "",
+      "missed": true
+    },
+    {
+      "id": "plan-002",
+      "title": "Planificar la semana (15 min)",
+      "date": "2026-12-20",
+      "allDay": false,
+      "done": false,
+      "startTime": "10:00",
+      "endTime": "10:15",
+      "color": "#64748B",
+      "notes": "Revisar qué hacer, qué no, qué quitar."
+    },
+    {
+      "id": "peli-002",
+      "title": "Ver una película",
+      "date": "2026-12-20",
+      "allDay": false,
+      "done": false,
+      "startTime": "17:00",
+      "endTime": "19:00",
+      "color": "#BE185D",
+      "notes": "Domingo de descanso."
+    },
+    {
+      "id": "ajedrez-002",
+      "title": "Ajedrez · lecciones 3 y 4 de 30",
+      "date": "2026-12-20",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#92400E",
+      "notes": ""
+    },
+    {
+      "id": "mat-unrc-1b-f",
+      "title": "UNRC · Terminan 1.4, 1.5 y 1.6",
+      "date": "2026-12-16",
+      "allDay": true,
+      "done": true,
+      "startTime": "",
+      "endTime": "",
+      "color": "#14B8A6",
+      "notes": ""
+    },
+    {
+      "id": "91d81f2f-e33e-4ba7-b116-b6becb167e3e",
+      "title": "Trabajo",
+      "date": "2026-12-19",
+      "allDay": false,
+      "done": true,
+      "startTime": "09:00",
+      "endTime": "10:00",
+      "color": "#B1F4F8",
+      "notes": "A partir de este día planear entrega de solicitudes, ya que además no tendré responsabilidades académicas importantes. \n\nMandar mensaje desde el número anterior a las maestras para confirmar las calificaciones. Tengo varios meses para juntar los 2,500$ así que de momento no hay estrés relevante.",
+      "moves": 1,
+      "origDate": "2026-12-18"
+    },
+    {
+      "id": "madre-mercado-2026-12-18",
+      "title": "Madre · Mercado (no está)",
+      "date": "2026-12-18",
+      "allDay": false,
+      "done": true,
+      "startTime": "10:00",
+      "endTime": "12:00",
+      "color": "#7C3AED",
+      "notes": "Sale entre 10 y 11 y regresa a casa como a las 12. Aproximado."
+    },
+    {
+      "id": "madre-trabajo-2026-12-18",
+      "title": "Madre · Trabaja en casa",
+      "date": "2026-12-18",
+      "allDay": false,
+      "done": true,
+      "startTime": "12:00",
+      "endTime": "19:00",
+      "color": "#7C3AED",
+      "notes": "Horario usual."
+    },
+    {
+      "id": "madre-reunion-vie-2026-12-18",
+      "title": "Madre · Reunión (no está)",
+      "date": "2026-12-17",
+      "allDay": false,
+      "done": true,
+      "startTime": "19:00",
+      "endTime": "21:00",
+      "color": "#7C3AED",
+      "notes": "Por confirmar: puede ser jueves en vez de viernes."
+    },
+    {
+      "id": "madre-reunion-dom-2026-12-20",
+      "title": "Madre · Reunión (no está)",
+      "date": "2026-12-20",
+      "allDay": false,
+      "done": false,
+      "startTime": "09:00",
+      "endTime": "11:00",
+      "color": "#7C3AED",
+      "notes": "Creo que es los domingos en la mañana."
+    },
+    {
+      "id": "madre-descanso-2026-12-20",
+      "title": "Madre · Descansa (no trabaja)",
+      "date": "2026-12-20",
+      "allDay": true,
+      "done": false,
+      "startTime": "",
+      "endTime": "",
+      "color": "#7C3AED",
+      "notes": ""
+    },
+    {
+      "id": "madre-basura-2026-12-17",
+      "title": "Madre · Pasa la basura",
+      "date": "2026-12-17",
+      "allDay": false,
+      "done": true,
+      "startTime": "13:00",
+      "endTime": "",
+      "color": "#7C3AED",
+      "notes": "Recolección de basura (martes, jueves y sábados, aprox. 1 pm). Sacar la basura antes."
+    },
+    {
+      "id": "madre-basura-2026-12-19",
+      "title": "Madre · Pasa la basura",
+      "date": "2026-12-19",
+      "allDay": false,
+      "done": true,
+      "startTime": "13:00",
+      "endTime": "",
+      "color": "#7C3AED",
+      "notes": "Recolección de basura (martes, jueves y sábados, aprox. 1 pm). Sacar la basura antes."
+    },
+    {
+      "id": "madre-estudio-2026-12-15",
+      "title": "Madre · Estudio religioso",
+      "date": "2026-12-15",
+      "allDay": false,
+      "done": true,
+      "startTime": "18:00",
+      "endTime": "",
+      "color": "#7C3AED",
+      "notes": "Estudio religioso de tu madre, martes 6 p.m."
+    },
+    {
+      "id": "salud-menstrual-2026-12-16",
+      "title": "Salud menstrual · Estado de ánimo · Fecha aproximada",
+      "date": "2026-12-16",
+      "allDay": true,
+      "done": true,
+      "startTime": "",
+      "endTime": "",
+      "color": "#D45D79",
+      "notes": "Fechas aproximadas. Creo que el 16 y el 17 de diciembre volví a tener ideación suicida pasiva. Al registrarlo el 19, esos pensamientos ya habían pasado y me sentía a salvo. Sospecho que puede estar relacionado con el ciclo.\n\nHe notado que estos síntomas suelen repetirse durante mi ciclo."
+    },
+    {
+      "id": "salud-menstrual-2026-12-17",
+      "title": "Salud menstrual · Estado de ánimo · Fecha aproximada",
+      "date": "2026-12-17",
+      "allDay": true,
+      "done": true,
+      "startTime": "",
+      "endTime": "",
+      "color": "#D45D79",
+      "notes": "Fechas aproximadas. Creo que el 16 y el 17 de diciembre volví a tener ideación suicida pasiva. Al registrarlo el 19, esos pensamientos ya habían pasado y me sentía a salvo. Sospecho que puede estar relacionado con el ciclo.\n\nHe notado que estos síntomas suelen repetirse durante mi ciclo."
+    },
+    {
+      "id": "salud-menstrual-2026-12-18",
+      "title": "Salud menstrual · Flujo ligero · Posible inicio",
+      "date": "2026-12-18",
+      "allDay": true,
+      "done": true,
+      "startTime": "",
+      "endTime": "",
+      "color": "#D45D79",
+      "notes": "Creo que aquí empezó la menstruación. Tuve flujo ligero y algunas molestias vaginales. No tuve cólicos.\n\nHe notado que estos síntomas suelen repetirse durante mi ciclo."
+    },
+    {
+      "id": "salud-menstrual-2026-12-19",
+      "title": "Salud menstrual · Día 1 · Flujo abundante",
+      "date": "2026-12-19",
+      "allDay": true,
+      "done": true,
+      "startTime": "",
+      "endTime": "",
+      "color": "#D45D79",
+      "notes": "Hoy considero que es el primer día de periodo como tal. Flujo abundante, sin cólicos. Dolor rectal leve.\n\nMe duelen los músculos de las piernas. El dolor no es intenso, pero prefiero estar en cama a estar de pie o caminar.\n\nEstos días he estado muy distraída y he tenido dolor de cabeza. Tengo el horario de sueño invertido. Me duermo cerca de las 3 a. m. y despierto alrededor de las 12 del mediodía. Hace muchísimo frío. Creo que parte de la distracción puede tener que ver con el periodo.\n\nHe notado que estos síntomas suelen repetirse durante mi ciclo."
+    }
+  ],
+  "cats": [
+    {
+      "key": "c_entrenamiento",
+      "label": "Entrenamiento",
+      "color": "#92400E"
+    },
+    {
+      "key": "c_descanso",
+      "label": "Descanso",
+      "color": "#BE185D"
+    },
+    {
+      "key": "c_mxld3v3k",
+      "label": "Personal",
+      "color": "#B1F4F8"
+    },
+    {
+      "key": "c_madre",
+      "label": "Madre",
+      "color": "#7C3AED"
+    },
+    {
+      "key": "c_finanzas_personales",
+      "label": "Finanzas personales",
+      "color": "#16A34A"
+    },
+    {
+      "key": "trab",
+      "label": "Trabajo",
+      "color": "#84CC16"
+    },
+    {
+      "key": "metadec",
+      "label": "Meta · Declarativo",
+      "color": "#8B5CF6"
+    },
+    {
+      "key": "metains",
+      "label": "Meta · Instrumental",
+      "color": "#06B6D4"
+    },
+    {
+      "key": "metapry",
+      "label": "Producción académica",
+      "color": "#64748C"
+    },
+    {
+      "key": "metasoc",
+      "label": "CV Ciencias sociales",
+      "color": "#8B5CF6"
+    },
+    {
+      "key": "metatec",
+      "label": "Tecnología",
+      "color": "#A16207"
+    },
+    {
+      "key": "metalic",
+      "label": "Meta · Licenciaturas",
+      "color": "#8B5CF6"
+    },
+    {
+      "key": "metapos",
+      "label": "Meta · Posgrados",
+      "color": "#EC4899"
+    },
+    {
+      "key": "metadip",
+      "label": "Meta · Diplomados",
+      "color": "#0EA5E9"
+    },
+    {
+      "key": "metaidi",
+      "label": "Idiomas",
+      "color": "#6366F1"
+    },
+    {
+      "key": "metahito",
+      "label": "Meta · Hitos",
+      "color": "#EF4444"
+    },
+    {
+      "key": "otros27",
+      "label": "Cursos",
+      "color": "#75849F"
+    },
+    {
+      "key": "c_salud_menstrual",
+      "label": "Salud menstrual",
+      "color": "#D45D79"
+    }
+  ],
+  "catKinds": {
+    "c_salud_menstrual": "task"
+  },
+  "log": [
+    {
+      "id": "37fbcddf-5748-4f22-8a07-c9f87bb391ba@2026-12-14",
+      "item": "37fbcddf-5748-4f22-8a07-c9f87bb391ba",
+      "kind": "task",
+      "title": "Calendario muestre una nota y que se muestre de algun modo que un dia no tiene pendientes activos",
+      "date": "2026-12-14",
+      "status": "done",
+      "at": "2026-12-15T05:27:58.148Z"
+    },
+    {
+      "id": "70874743-5343-4641-a9d2-7fdfda803082@2026-12-14",
+      "item": "70874743-5343-4641-a9d2-7fdfda803082",
+      "kind": "task",
+      "title": "Seleccionar lecturas del Notion para repasar JSON Calendario",
+      "date": "2026-12-14",
+      "status": "done",
+      "at": "2026-12-15T05:28:13.632Z"
+    },
+    {
+      "id": "91d81f2f-e33e-4ba7-b116-b6becb167e3e@2026-12-18",
+      "item": "91d81f2f-e33e-4ba7-b116-b6becb167e3e",
+      "kind": "event",
+      "title": "Trabajo",
+      "date": "2026-12-18",
+      "status": "moved",
+      "at": "2026-12-17T23:12:18.346Z",
+      "color": "#B1F4F8",
+      "to": "2026-12-19"
+    },
+    {
+      "id": "91d81f2f-e33e-4ba7-b116-b6becb167e3e@2026-12-19",
+      "item": "91d81f2f-e33e-4ba7-b116-b6becb167e3e",
+      "kind": "event",
+      "title": "Trabajo",
+      "date": "2026-12-19",
+      "status": "done",
+      "at": "2026-12-20T02:04:41.245Z",
+      "color": "#B1F4F8"
+    },
+    {
+      "id": "9ff33d35-684d-4c0c-8302-5105928a404f@2026-12-14",
+      "item": "9ff33d35-684d-4c0c-8302-5105928a404f",
+      "kind": "task",
+      "title": "TripleTen ⭕",
+      "date": "2026-12-14",
+      "status": "done",
+      "at": "2026-12-15T05:27:43.572Z"
+    },
+    {
+      "id": "afc-001@2026-12-17",
+      "item": "afc-001",
+      "kind": "event",
+      "title": "Lectura · Análisis funcional de la conducta: resumen (15 min)",
+      "date": "2026-12-17",
+      "status": "missed",
+      "at": "2026-12-18T05:53:02.932Z",
+      "color": "#10B981"
+    },
+    {
+      "id": "afc-002@2026-12-19",
+      "item": "afc-002",
+      "kind": "event",
+      "title": "Lectura · Análisis funcional de la conducta: estudiar las gráficas (30 min)",
+      "date": "2026-12-19",
+      "status": "missed",
+      "at": "2026-12-20T09:14:18.727Z",
+      "color": "#10B981"
+    },
+    {
+      "id": "cartas-003@2026-12-15",
+      "item": "cartas-003",
+      "kind": "event",
+      "title": "Lectura · Cartas a un estudiante de derecho: examen (repaso 3, a los 7 días)",
+      "date": "2026-12-15",
+      "status": "done",
+      "at": "2026-12-16T21:30:53.278Z",
+      "color": "#10B981"
+    },
+    {
+      "id": "crimen-007@2026-12-14",
+      "item": "crimen-007",
+      "kind": "event",
+      "title": "Lectura · Crimen y castigo (15 min)",
+      "date": "2026-12-14",
+      "status": "missed",
+      "at": "2026-12-15T23:55:48.854Z",
+      "color": "#10B981"
+    },
+    {
+      "id": "crimen-008@2026-12-15",
+      "item": "crimen-008",
+      "kind": "event",
+      "title": "Lectura · Crimen y castigo (15 min)",
+      "date": "2026-12-15",
+      "status": "done",
+      "at": "2026-12-16T06:26:58.152Z",
+      "color": "#10B981"
+    },
+    {
+      "id": "crimen-009@2026-12-16",
+      "item": "crimen-009",
+      "kind": "event",
+      "title": "Lectura · Crimen y castigo (15 min)",
+      "date": "2026-12-16",
+      "status": "missed",
+      "at": "2026-12-18T05:48:21.368Z",
+      "color": "#10B981"
+    },
+    {
+      "id": "crimen-010@2026-12-17",
+      "item": "crimen-010",
+      "kind": "event",
+      "title": "Lectura · Crimen y castigo (15 min)",
+      "date": "2026-12-17",
+      "status": "missed",
+      "at": "2026-12-18T05:53:06.314Z",
+      "color": "#10B981"
+    },
+    {
+      "id": "crimen-011@2026-12-18",
+      "item": "crimen-011",
+      "kind": "event",
+      "title": "Lectura · Crimen y castigo (15 min)",
+      "date": "2026-12-18",
+      "status": "missed",
+      "at": "2026-12-19T21:18:47.918Z",
+      "color": "#10B981"
+    },
+    {
+      "id": "crimen-012@2026-12-19",
+      "item": "crimen-012",
+      "kind": "event",
+      "title": "Lectura · Crimen y castigo (15 min)",
+      "date": "2026-12-19",
+      "status": "done",
+      "at": "2026-12-20T09:14:11.190Z",
+      "color": "#10B981"
+    },
+    {
+      "id": "d68dca26-6f3c-4f90-8880-4da10bc038f6@2026-12-14",
+      "item": "d68dca26-6f3c-4f90-8880-4da10bc038f6",
+      "kind": "task",
+      "title": "Agregar bundle de eventos, modificar html para que fechas limite se muestren en rojo opaco",
+      "date": "2026-12-14",
+      "status": "done",
+      "at": "2026-12-15T05:28:04.601Z"
+    },
+    {
+      "id": "der-dic26-1.5@2026-12-14",
+      "item": "der-dic26-1.5",
+      "kind": "task",
+      "title": "Derecho · Tarea integradora 1.5",
+      "date": "2026-12-14",
+      "status": "done",
+      "at": "2026-12-15T05:27:23.938Z",
+      "color": "#2563EB"
+    },
+    {
+      "id": "derecho-002@2026-12-14",
+      "item": "derecho-002",
+      "kind": "event",
+      "title": "Derecho 1.5 · Protocolo de diseño social: investigar y esquema",
+      "date": "2026-12-14",
+      "status": "done",
+      "at": "2026-12-15T02:41:26.812Z",
+      "color": "#2563EB"
+    },
+    {
+      "id": "derecho-003@2026-12-14",
+      "item": "derecho-003",
+      "kind": "event",
+      "title": "Derecho 1.6 · Protocolo con 2 estrategias/técnicas de investigación: investigar y esquema",
+      "date": "2026-12-14",
+      "status": "moved",
+      "at": "2026-12-14T19:30:28.107Z",
+      "color": "#2563EB",
+      "to": "2026-12-15"
+    },
+    {
+      "id": "derecho-003@2026-12-15",
+      "item": "derecho-003",
+      "kind": "event",
+      "title": "Derecho 1.6 · Protocolo con 2 estrategias/técnicas de investigación: investigar y esquema",
+      "date": "2026-12-15",
+      "status": "done",
+      "at": "2026-12-16T05:04:32.531Z",
+      "color": "#2563EB"
+    },
+    {
+      "id": "derecho-005@2026-12-14",
+      "item": "derecho-005",
+      "kind": "event",
+      "title": "Derecho 1.5 · Protocolo de diseño social: redactar",
+      "date": "2026-12-14",
+      "status": "done",
+      "at": "2026-12-15T02:41:28.536Z",
+      "color": "#2563EB"
+    },
+    {
+      "id": "derecho-006@2026-12-14",
+      "item": "derecho-006",
+      "kind": "event",
+      "title": "Derecho 1.6 · Protocolo con 2 estrategias/técnicas de investigación: redactar",
+      "date": "2026-12-14",
+      "status": "moved",
+      "at": "2026-12-14T19:30:29.714Z",
+      "color": "#2563EB",
+      "to": "2026-12-15"
+    },
+    {
+      "id": "derecho-006@2026-12-15",
+      "item": "derecho-006",
+      "kind": "event",
+      "title": "Derecho 1.6 · Protocolo con 2 estrategias/técnicas de investigación: redactar",
+      "date": "2026-12-15",
+      "status": "done",
+      "at": "2026-12-16T05:04:34.290Z",
+      "color": "#2563EB"
+    },
+    {
+      "id": "ejercicio-004@2026-12-14",
+      "item": "ejercicio-004",
+      "kind": "event",
+      "title": "Ejercicio · sesión 1 de 4",
+      "date": "2026-12-14",
+      "status": "missed",
+      "at": "2026-12-15T02:41:32.613Z",
+      "color": "#F97316"
+    },
+    {
+      "id": "ejercicio-005@2026-12-16",
+      "item": "ejercicio-005",
+      "kind": "event",
+      "title": "Ejercicio · sesión 2 de 4",
+      "date": "2026-12-16",
+      "status": "missed",
+      "at": "2026-12-18T05:48:24.887Z",
+      "color": "#F97316"
+    },
+    {
+      "id": "ejercicio-006@2026-12-18",
+      "item": "ejercicio-006",
+      "kind": "event",
+      "title": "Ejercicio · sesión 3 de 4",
+      "date": "2026-12-18",
+      "status": "missed",
+      "at": "2026-12-19T21:19:07.222Z",
+      "color": "#F97316"
+    },
+    {
+      "id": "ejercicio-007@2026-12-19",
+      "item": "ejercicio-007",
+      "kind": "event",
+      "title": "Ejercicio · sesión 4 de 4",
+      "date": "2026-12-19",
+      "status": "missed",
+      "at": "2026-12-20T02:05:02.171Z",
+      "color": "#F97316"
+    },
+    {
+      "id": "ingles-006@2026-12-14",
+      "item": "ingles-006",
+      "kind": "event",
+      "title": "Inglés 1 h · hablar y shadowing",
+      "date": "2026-12-14",
+      "status": "missed",
+      "at": "2026-12-15T23:55:48.141Z",
+      "color": "#EAB308"
+    },
+    {
+      "id": "ingles-007@2026-12-15",
+      "item": "ingles-007",
+      "kind": "event",
+      "title": "Inglés 1 h · escritura y vocabulario",
+      "date": "2026-12-15",
+      "status": "missed",
+      "at": "2026-12-16T21:31:00.860Z",
+      "color": "#EAB308"
+    },
+    {
+      "id": "ingles-008@2026-12-16",
+      "item": "ingles-008",
+      "kind": "event",
+      "title": "Inglés 1 h · hablar y dictado",
+      "date": "2026-12-16",
+      "status": "missed",
+      "at": "2026-12-18T05:48:18.963Z",
+      "color": "#EAB308"
+    },
+    {
+      "id": "ingles-009@2026-12-17",
+      "item": "ingles-009",
+      "kind": "event",
+      "title": "Inglés 1 h · escritura y lectura académica",
+      "date": "2026-12-17",
+      "status": "missed",
+      "at": "2026-12-18T05:52:53.324Z",
+      "color": "#EAB308"
+    },
+    {
+      "id": "ingles-010@2026-12-18",
+      "item": "ingles-010",
+      "kind": "event",
+      "title": "Inglés 1 h · hablar y shadowing",
+      "date": "2026-12-18",
+      "status": "done",
+      "at": "2026-12-19T21:17:43.883Z",
+      "color": "#EAB308"
+    },
+    {
+      "id": "ingles-011@2026-12-19",
+      "item": "ingles-011",
+      "kind": "event",
+      "title": "Inglés 1 h · repaso semanal",
+      "date": "2026-12-19",
+      "status": "done",
+      "at": "2026-12-20T09:14:14.693Z",
+      "color": "#EAB308"
+    },
+    {
+      "id": "lectura-006@2026-12-14",
+      "item": "lectura-006",
+      "kind": "event",
+      "title": "Lectura 1 h · Fundamentos de Filosofía (3/10)",
+      "date": "2026-12-14",
+      "status": "missed",
+      "at": "2026-12-15T02:41:35.152Z",
+      "color": "#10B981"
+    },
+    {
+      "id": "lectura-007@2026-12-15",
+      "item": "lectura-007",
+      "kind": "event",
+      "title": "Lectura 1 h · Ábalos Tenorio (4/5)",
+      "date": "2026-12-15",
+      "status": "missed",
+      "at": "2026-12-16T21:19:41.679Z",
+      "color": "#10B981"
+    },
+    {
+      "id": "lectura-008@2026-12-16",
+      "item": "lectura-008",
+      "kind": "event",
+      "title": "Lectura 1 h · Fundamentos de Filosofía (4/10)",
+      "date": "2026-12-16",
+      "status": "missed",
+      "at": "2026-12-18T05:48:23.567Z",
+      "color": "#10B981"
+    },
+    {
+      "id": "lectura-009@2026-12-17",
+      "item": "lectura-009",
+      "kind": "event",
+      "title": "Lectura 1 h · Ábalos Tenorio (5/5)",
+      "date": "2026-12-17",
+      "status": "missed",
+      "at": "2026-12-18T05:53:07.880Z",
+      "color": "#10B981"
+    },
+    {
+      "id": "lectura-010@2026-12-18",
+      "item": "lectura-010",
+      "kind": "event",
+      "title": "Lectura 1 h · Fundamentos de Filosofía (5/10)",
+      "date": "2026-12-18",
+      "status": "missed",
+      "at": "2026-12-19T21:18:56.408Z",
+      "color": "#10B981"
+    },
+    {
+      "id": "lectura-011@2026-12-19",
+      "item": "lectura-011",
+      "kind": "event",
+      "title": "Lectura 1 h · Fundamentos de Filosofía (6/10)",
+      "date": "2026-12-19",
+      "status": "missed",
+      "at": "2026-12-20T09:14:29.033Z",
+      "color": "#10B981"
+    },
+    {
+      "id": "madre-basura-2026-12-17@2026-12-17",
+      "item": "madre-basura-2026-12-17",
+      "kind": "event",
+      "title": "Madre · Pasa la basura",
+      "date": "2026-12-17",
+      "status": "done",
+      "at": "2026-12-18T05:50:33.734Z",
+      "color": "#7C3AED"
+    },
+    {
+      "id": "madre-basura-2026-12-19@2026-12-19",
+      "item": "madre-basura-2026-12-19",
+      "kind": "event",
+      "title": "Madre · Pasa la basura",
+      "date": "2026-12-19",
+      "status": "done",
+      "at": "2026-12-20T02:04:34.221Z",
+      "color": "#7C3AED"
+    },
+    {
+      "id": "madre-estudio-2026-12-15@2026-12-15",
+      "item": "madre-estudio-2026-12-15",
+      "kind": "event",
+      "title": "Madre · Estudio religioso",
+      "date": "2026-12-15",
+      "status": "done",
+      "at": "2026-12-16T05:04:43.590Z",
+      "color": "#7C3AED"
+    },
+    {
+      "id": "madre-mercado-2026-12-18@2026-12-18",
+      "item": "madre-mercado-2026-12-18",
+      "kind": "event",
+      "title": "Madre · Mercado (no está)",
+      "date": "2026-12-18",
+      "status": "done",
+      "at": "2026-12-18T23:33:22.031Z",
+      "color": "#7C3AED"
+    },
+    {
+      "id": "madre-reunion-vie-2026-12-18@2026-12-17",
+      "item": "madre-reunion-vie-2026-12-18",
+      "kind": "event",
+      "title": "Madre · Reunión (no está)",
+      "date": "2026-12-17",
+      "status": "done",
+      "at": "2026-12-18T05:50:35.326Z",
+      "color": "#7C3AED"
+    },
+    {
+      "id": "madre-trabajo-2026-12-18@2026-12-18",
+      "item": "madre-trabajo-2026-12-18",
+      "kind": "event",
+      "title": "Madre · Trabaja en casa",
+      "date": "2026-12-18",
+      "status": "done",
+      "at": "2026-12-18T23:33:23.213Z",
+      "color": "#7C3AED"
+    },
+    {
+      "id": "mat-unrc-1b-f@2026-12-16",
+      "item": "mat-unrc-1b-f",
+      "kind": "event",
+      "title": "UNRC · Terminan 1.4, 1.5 y 1.6",
+      "date": "2026-12-16",
+      "status": "done",
+      "at": "2026-12-16T05:05:02.490Z",
+      "color": "#14B8A6"
+    },
+    {
+      "id": "psi-dic26-s2-examen@2026-12-15",
+      "item": "psi-dic26-s2-examen",
+      "kind": "task",
+      "title": "Psicología · Examen S2",
+      "date": "2026-12-15",
+      "status": "",
+      "at": "2026-12-15T20:46:25.533Z",
+      "color": "#8B5CF6"
+    },
+    {
+      "id": "psico-009@2026-12-14",
+      "item": "psico-009",
+      "kind": "event",
+      "title": "30.5 · Lectura de antología",
+      "date": "2026-12-14",
+      "status": "moved",
+      "at": "2026-12-15T02:41:21.934Z",
+      "color": "#8B5CF6",
+      "to": "2026-12-15"
+    },
+    {
+      "id": "psico-009@2026-12-15",
+      "item": "psico-009",
+      "kind": "event",
+      "title": "30.5 · Lectura de antología",
+      "date": "2026-12-15",
+      "status": "moved",
+      "at": "2026-12-15T02:43:10.194Z",
+      "color": "#8B5CF6",
+      "to": "2026-12-16"
+    },
+    {
+      "id": "psico-009@2026-12-16",
+      "item": "psico-009",
+      "kind": "event",
+      "title": "30.5 · Lectura de antología",
+      "date": "2026-12-16",
+      "status": "moved",
+      "at": "2026-12-18T05:48:13.302Z",
+      "color": "#8B5CF6",
+      "to": "2026-12-17"
+    },
+    {
+      "id": "psico-009@2026-12-17",
+      "item": "psico-009",
+      "kind": "event",
+      "title": "30.5 · Lectura de antología",
+      "date": "2026-12-17",
+      "status": "moved",
+      "at": "2026-12-18T05:50:22.142Z",
+      "color": "#8B5CF6",
+      "to": "2026-12-18"
+    },
+    {
+      "id": "psico-009@2026-12-18",
+      "item": "psico-009",
+      "kind": "event",
+      "title": "30.5 · Lectura de antología",
+      "date": "2026-12-18",
+      "status": "moved",
+      "at": "2026-12-19T21:16:12.548Z",
+      "color": "#8B5CF6",
+      "to": "2026-12-19"
+    },
+    {
+      "id": "psico-009@2026-12-19",
+      "item": "psico-009",
+      "kind": "event",
+      "title": "30.5 · Lectura de antología",
+      "date": "2026-12-19",
+      "status": "moved",
+      "at": "2026-12-20T09:16:53.292Z",
+      "color": "#8B5CF6",
+      "to": "2026-12-20"
+    },
+    {
+      "id": "psico-010@2026-12-15",
+      "item": "psico-010",
+      "kind": "event",
+      "title": "30.5 · Actividad 1 (semana 2)",
+      "date": "2026-12-15",
+      "status": "moved",
+      "at": "2026-12-15T02:43:11.479Z",
+      "color": "#8B5CF6",
+      "to": "2026-12-16"
+    },
+    {
+      "id": "psico-010@2026-12-16",
+      "item": "psico-010",
+      "kind": "event",
+      "title": "30.5 · Actividad 1 (semana 2)",
+      "date": "2026-12-16",
+      "status": "moved",
+      "at": "2026-12-18T05:48:10.228Z",
+      "color": "#8B5CF6",
+      "to": "2026-12-17"
+    },
+    {
+      "id": "psico-010@2026-12-17",
+      "item": "psico-010",
+      "kind": "event",
+      "title": "30.5 · Actividad 1 (semana 2)",
+      "date": "2026-12-17",
+      "status": "moved",
+      "at": "2026-12-18T05:50:20.164Z",
+      "color": "#8B5CF6",
+      "to": "2026-12-18"
+    },
+    {
+      "id": "psico-010@2026-12-18",
+      "item": "psico-010",
+      "kind": "event",
+      "title": "30.5 · Actividad 1 (semana 2)",
+      "date": "2026-12-18",
+      "status": "done",
+      "at": "2026-12-19T21:16:08.544Z",
+      "color": "#8B5CF6"
+    },
+    {
+      "id": "psico-011@2026-12-16",
+      "item": "psico-011",
+      "kind": "event",
+      "title": "30.5 · Actividad 2 (semana 2)",
+      "date": "2026-12-16",
+      "status": "moved",
+      "at": "2026-12-18T05:48:12.145Z",
+      "color": "#8B5CF6",
+      "to": "2026-12-17"
+    },
+    {
+      "id": "psico-011@2026-12-17",
+      "item": "psico-011",
+      "kind": "event",
+      "title": "30.5 · Actividad 2 (semana 2)",
+      "date": "2026-12-17",
+      "status": "moved",
+      "at": "2026-12-18T05:50:21.289Z",
+      "color": "#8B5CF6",
+      "to": "2026-12-18"
+    },
+    {
+      "id": "psico-011@2026-12-18",
+      "item": "psico-011",
+      "kind": "event",
+      "title": "30.5 · Actividad 2 (semana 2)",
+      "date": "2026-12-18",
+      "status": "moved",
+      "at": "2026-12-19T21:16:10.715Z",
+      "color": "#8B5CF6",
+      "to": "2026-12-19"
+    },
+    {
+      "id": "psico-011@2026-12-19",
+      "item": "psico-011",
+      "kind": "event",
+      "title": "30.5 · Actividad 2 (semana 2)",
+      "date": "2026-12-19",
+      "status": "moved",
+      "at": "2026-12-20T09:14:38.655Z",
+      "color": "#8B5CF6",
+      "to": "2026-12-20"
+    },
+    {
+      "id": "psico-012@2026-12-18",
+      "item": "psico-012",
+      "kind": "event",
+      "title": "30.5 · Se abre el examen 2",
+      "date": "2026-12-18",
+      "status": "moved",
+      "at": "2026-12-19T21:16:13.789Z",
+      "color": "#8B5CF6",
+      "to": "2026-12-19"
+    },
+    {
+      "id": "psico-012@2026-12-19",
+      "item": "psico-012",
+      "kind": "event",
+      "title": "30.5 · Se abre el examen 2",
+      "date": "2026-12-19",
+      "status": "moved",
+      "at": "2026-12-20T09:14:33.260Z",
+      "color": "#8B5CF6",
+      "to": "2026-12-20"
+    },
+    {
+      "id": "psico-023@2026-12-14",
+      "item": "psico-023",
+      "kind": "event",
+      "title": "30.5 · Probable clase",
+      "date": "2026-12-14",
+      "status": "moved",
+      "at": "2026-12-15T02:41:24.399Z",
+      "color": "#8B5CF6",
+      "to": "2026-12-15"
+    },
+    {
+      "id": "psico-024@2026-12-17",
+      "item": "psico-024",
+      "kind": "event",
+      "title": "30.5 · Probable clase",
+      "date": "2026-12-17",
+      "status": "missed",
+      "at": "2026-12-18T05:50:25.399Z",
+      "color": "#8B5CF6"
+    },
+    {
+      "id": "real-004@2026-12-16",
+      "item": "real-004",
+      "kind": "event",
+      "title": "Fecha límite · Actividad integradora",
+      "date": "2026-12-16",
+      "status": "done",
+      "at": "2026-12-16T05:05:00.455Z",
+      "color": "#2563EB"
+    },
+    {
+      "id": "salud-menstrual-2026-12-16@2026-12-16",
+      "item": "salud-menstrual-2026-12-16",
+      "kind": "event",
+      "title": "Salud menstrual · Estado de ánimo · Fecha aproximada",
+      "date": "2026-12-16",
+      "status": "done",
+      "at": "2026-12-20T03:09:08.608Z",
+      "color": "#D45D79"
+    },
+    {
+      "id": "salud-menstrual-2026-12-17@2026-12-17",
+      "item": "salud-menstrual-2026-12-17",
+      "kind": "event",
+      "title": "Salud menstrual · Estado de ánimo · Fecha aproximada",
+      "date": "2026-12-17",
+      "status": "done",
+      "at": "2026-12-20T03:09:11.018Z",
+      "color": "#D45D79"
+    },
+    {
+      "id": "salud-menstrual-2026-12-18@2026-12-18",
+      "item": "salud-menstrual-2026-12-18",
+      "kind": "event",
+      "title": "Salud menstrual · Flujo ligero · Posible inicio",
+      "date": "2026-12-18",
+      "status": "done",
+      "at": "2026-12-20T03:09:12.452Z",
+      "color": "#D45D79"
+    },
+    {
+      "id": "salud-menstrual-2026-12-19@2026-12-19",
+      "item": "salud-menstrual-2026-12-19",
+      "kind": "event",
+      "title": "Salud menstrual · Día 1 · Flujo abundante",
+      "date": "2026-12-19",
+      "status": "done",
+      "at": "2026-12-20T03:09:14.287Z",
+      "color": "#D45D79"
+    },
+    {
+      "id": "unrc-036@2026-12-16",
+      "item": "unrc-036",
+      "kind": "event",
+      "title": "UNRC · Cierre del segundo bloque (2026-2)",
+      "date": "2026-12-16",
+      "status": "done",
+      "at": "2026-12-16T05:05:11.390Z",
+      "color": "#14B8A6"
+    },
+    {
+      "id": "unrc-037@2026-12-17",
+      "item": "unrc-037",
+      "kind": "event",
+      "title": "UNRC · Interbloque (17 – 19 dic)",
+      "date": "2026-12-17",
+      "status": "done",
+      "at": "2026-12-16T05:05:17.464Z",
+      "color": "#14B8A6"
+    },
+    {
+      "id": "unrc-038@2026-12-19",
+      "item": "unrc-038",
+      "kind": "event",
+      "title": "UNRC · Fin de clases (2026-2)",
+      "date": "2026-12-19",
+      "status": "done",
+      "at": "2026-12-20T02:05:00.147Z",
+      "color": "#14B8A6"
+    }
+  ],
+  "diary": [
+    {
+      "id": "2026-12-14",
+      "date": "2026-12-14",
+      "note": "Desperté cerca de las 12, comí y dormí otra vez hasta las 6-7 de la tarde. Hice el segundo ensayo de derecho, pero casi todo lo hizo la IA (~80-20). Diseñé unos flyers para mi tía (1 h, me pagó $100). Dispersión con ideas de negocio (encuadernación e invitaciones artesanales). Energía cognitiva al mínimo toda la semana. Pendiente para la noche: un poco de inglés y leer.",
+      "stars": 3,
+      "at": "2026-12-15T06:10:00.000Z"
+    },
+    {
+      "id": "2026-12-18",
+      "date": "2026-12-18",
+      "note": "",
+      "stars": 0,
+      "at": "2026-12-15T06:12:07.663Z"
+    }
+  ]
+}
