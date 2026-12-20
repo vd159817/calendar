@@ -589,3 +589,9 @@ html.petalo .weekRow:has(.weekTitle.opacity-50) * {
 html.petalo .weekRow:has(.weekTitle.opacity-50) .weekTitle {
   opacity: .9;
 }
+
+
+/* Agenda del día: con más de 7 eventos se divide en dos columnas (sin scroll ni paginación) */
+body[data-screen=day] #dayAgendaList.two-col{display:grid!important;grid-template-columns:1fr 1fr;grid-template-rows:repeat(7,auto);grid-auto-flow:column;gap:8px 12px;align-content:start;overflow:hidden;padding:4px 12px}
+body[data-screen=day] #dayAgendaList.two-col>*{margin:0!important;min-width:0}
+body[data-screen=day] #dayAgendaList.two-col>[data-agenda-card]{padding:8px 10px}

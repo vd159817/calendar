@@ -1019,7 +1019,7 @@
         draw();
       }
       function pageDay(){
-        if(dayAgendaList.querySelector('[data-agenda-card]'))paginate(dayAgendaList,'day'+state.selectedAgendaDateStr,57);
+        
         if(dayRemindersList.querySelector('[data-agenda-card]'))paginate(dayRemindersList,'rem'+state.selectedAgendaDateStr,41);
       }
       function renderDetailedWeek() {
@@ -1295,6 +1295,7 @@
         const events = getEventsForDate(state.selectedAgendaDateStr);
         const todo = events.filter(ev => !isReminder(ev));
         const rems = events.filter(isReminder);
+        dayAgendaList.classList.remove('two-col');
         const remBox = document.getElementById('dayRemindersBox');
         document.getElementById('dayTasksCount').textContent = todo.length ? `${todo.filter(ev => ev.done).length}/${todo.length}` : '';
         document.getElementById('dayRemCount').textContent = rems.length ? String(rems.length) : '';
@@ -1325,6 +1326,7 @@
           return;
         }
         dayAgendaList.innerHTML = todo.map(agendaCardHtml).join('');
+        dayAgendaList.classList.toggle('two-col', todo.length > 7);
       }
 
       // Acciones dentro del modal de agenda del día
@@ -2862,6 +2864,7 @@
         }
 
         if (state.view === 'plan' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); (e.key === 'ArrowLeft' ? prevBtn : nextBtn).click(); return; }
+        if (e.key === '-') { e.preventDefault(); todayBtn.click(); return; }
         const deltas = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
         if (!(e.key in deltas)) return;
         if (!['day', 'month', 'week'].includes(state.view)) return;
