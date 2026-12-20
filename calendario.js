@@ -279,12 +279,28 @@
       }
 
       // --- TEMA CLARO / OSCURO ---
-      const THEMES = ['light', 'dark', 'rosa', 'espacio'];
-      const THEME_NAMES = { light: 'Claro', dark: 'Oscuro', rosa: 'Brillitos', espacio: 'Espacio' };
+      const THEMES = ['light', 'dark', 'petalo'];
+      const THEME_NAMES = { light: 'Claro', dark: 'Oscuro', petalo: 'Pétalo' };
+      // Pétalo: la barra de vistas (Día, Semana, Mes…) sube a la primera fila; otros temas la dejan como estaba
+      function placeViewsNav(petalo) {
+        const header = document.querySelector('header');
+        const nav = header && header.querySelector('nav[aria-label="Vistas"]');
+        if (!header || !nav) return;
+        const row = header.firstElementChild;
+        if (petalo && row) {
+          const areas = document.getElementById('areas');
+          const areasNav = areas && (areas.closest('nav') || areas);
+          if (areasNav && areasNav.parentElement === row) row.insertBefore(nav, areasNav.nextSibling);
+          else row.appendChild(nav);
+        } else if (nav.parentElement !== header) {
+          header.appendChild(nav);
+        }
+      }
       function setTheme(t) {
-        htmlEl.classList.toggle('dark', t === 'dark' || t === 'espacio');
-        htmlEl.classList.toggle('espacio', t === 'espacio');
-        htmlEl.classList.toggle('rosa', t === 'rosa');
+        const isPetalo = t === 'petalo';
+        htmlEl.classList.toggle('dark', t === 'dark');
+        htmlEl.classList.toggle('petalo', isPetalo);
+        placeViewsNav(isPetalo);
       }
       function initTheme() {
         const saved = localStorage.getItem(STORAGE_THEME_KEY);
@@ -292,7 +308,7 @@
       }
 
       function toggleTheme() {
-        const current = htmlEl.classList.contains('espacio') ? 'espacio' : htmlEl.classList.contains('rosa') ? 'rosa' : htmlEl.classList.contains('dark') ? 'dark' : 'light';
+        const current = htmlEl.classList.contains('petalo') ? 'petalo' : htmlEl.classList.contains('dark') ? 'dark' : 'light';
         const next = THEMES[(THEMES.indexOf(current) + 1) % THEMES.length];
         setTheme(next);
         localStorage.setItem(STORAGE_THEME_KEY, next);
@@ -3124,6 +3140,64 @@
       function notifySync(col) { try { if (sync.onChange) sync.onChange(col); } catch (e) { /* no debe romper el guardado */ } }
 
       // --- INICIALIZACIÓN ---
+      // --- FOTOGRAFÍA DE FONDO (solo tema Pétalo) ---
+      // Se guarda como JPEG reducido en este navegador; no entra en los respaldos ni en la nube.
+      const BG_KEY = 'cal_petalo_bg_v1';
+      function applyPetaloBg() {
+        let url = '';
+        try { url = localStorage.getItem(BG_KEY) || ''; } catch (e) { url = ''; }
+        if (url) htmlEl.style.setProperty('--petalo-photo', `url("${url}")`);
+        else htmlEl.style.removeProperty('--petalo-photo');
+        htmlEl.classList.toggle('has-photo', !!url);
+      }
+      function resizeImage(file, max = 1600) {
+        return new Promise((resolve, reject) => {
+          const src = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            const s = Math.min(1, max / Math.max(img.width, img.height));
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * s);
+            c.height = Math.round(img.height * s);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(src);
+            resolve(c.toDataURL('image/jpeg', 0.82));
+          };
+          img.onerror = () => { URL.revokeObjectURL(src); reject(new Error('imagen')); };
+          img.src = src;
+        });
+      }
+      const bgInput = document.createElement('input');
+      bgInput.type = 'file';
+      bgInput.accept = 'image/*';
+      bgInput.className = 'hidden';
+      document.body.appendChild(bgInput);
+      bgInput.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        bgInput.value = '';
+        if (!file) return;
+        try {
+          const url = await resizeImage(file);
+          localStorage.setItem(BG_KEY, url);
+          applyPetaloBg();
+          dataDropdown.classList.add('hidden');
+          showToast('Fotografía de fondo guardada');
+        } catch (err) {
+          showToast('No se pudo cargar la imagen');
+        }
+      });
+      const bgMenu = document.createElement('div');
+      bgMenu.innerHTML = `<button type="button" id="petaloBgBtn" class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 transition"><span class="w-1.5 h-1.5 rounded-full bg-rose-300"></span>Fotografía de fondo</button><button type="button" id="petaloBgClear" class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 transition"><span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span>Quitar fotografía</button>`;
+      dataDropdown.insertBefore(bgMenu, dataDropdown.querySelector('.my-1'));
+      document.getElementById('petaloBgBtn').addEventListener('click', () => bgInput.click());
+      document.getElementById('petaloBgClear').addEventListener('click', () => {
+        try { localStorage.removeItem(BG_KEY); } catch (e) { /* sin almacenamiento */ }
+        applyPetaloBg();
+        dataDropdown.classList.add('hidden');
+        showToast('Fotografía quitada');
+      });
+      applyPetaloBg();
+
       initTheme();
       loadCats();
       try{migrate()}catch(err){alert('No se pudo migrar el historial. Conserva el respaldo y comprueba el espacio disponible.');throw err}

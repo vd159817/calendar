@@ -309,3 +309,283 @@ body[data-screen] .is-deadline .act{color:white!important}
 body[data-screen=month] .agendaRow>div:last-child{margin-top:1px}
 body[data-screen=month] #dayAgendaList .agendaRow{padding-block:3px}
 }
+
+
+/* ==========================================================
+   TEMA PÉTALO — minimalista, cristal y fondo fotográfico opcional.
+   Solo afecta cuando <html> tiene la clase "petalo".
+   ========================================================== */
+html.petalo {
+  color-scheme: light;
+  --p-ink: #4a3340;
+  --p-ink2: #94707f;
+  --p-glass: rgba(255, 255, 255, .26);
+  --p-glass-strong: rgba(255, 255, 255, .36);
+  --p-edge: rgba(255, 255, 255, .78);
+  --p-line: rgba(214, 120, 160, .2);
+  --p-shadow: 0 8px 28px rgba(200, 120, 150, .14);
+  --p-accent: linear-gradient(120deg, #e98fb0, #f0b774);
+  --p-radius: 18px;
+}
+/* Mesh gradient rosa pastel y amarillo suave (estático: sin costo de animación) */
+html.petalo body {
+  color: var(--p-ink);
+  background-color: #fdeef4;
+  background-image:
+    radial-gradient(ellipse 60% 55% at 12% 18%, #ffd3e4 0%, transparent 70%),
+    radial-gradient(ellipse 50% 60% at 88% 12%, #fff2c2 0%, transparent 70%),
+    radial-gradient(ellipse 60% 50% at 80% 90%, #ffcde0 0%, transparent 70%),
+    radial-gradient(ellipse 55% 55% at 8% 92%, #fff6d6 0%, transparent 70%);
+  background-attachment: fixed;
+}
+/* Fotografía de fondo (si el usuario la cargó) */
+html.petalo.has-photo body::before {
+  content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background-image: var(--petalo-photo); background-size: cover; background-position: center;
+}
+html.petalo.has-photo body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 246, 250, .12), rgba(255, 246, 250, .3));
+}
+
+/* Cabecera y contenedores en cristal */
+html.petalo header {
+  background: rgba(255, 255, 255, .3) !important;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-color: var(--p-line) !important;
+}
+html.petalo #calendarContainer,
+html.petalo #dayPanel {
+  background: var(--p-glass) !important;
+  backdrop-filter: blur(14px) saturate(1.1); -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  border: 1px solid var(--p-edge) !important;
+  box-shadow: var(--p-shadow);
+  border-radius: var(--p-radius) !important;
+}
+html.petalo [class*="bg-white"]:not(header):not(#dataDropdown):not(#catPickMenu),
+html.petalo [class*="bg-neutral-50"] {
+  background-color: rgba(255, 255, 255, .22) !important;
+}
+html.petalo #dataDropdown,
+html.petalo #catPickMenu,
+html.petalo #eventModal > div,
+html.petalo #taskModal > div,
+html.petalo #syncModal > div,
+html.petalo #catModal > div,
+html.petalo #statsModal > div {
+  background: var(--p-glass-strong) !important;
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-color: var(--p-edge) !important;
+  border-radius: var(--p-radius) !important;
+}
+html.petalo [class*="border-neutral"],
+html.petalo [class*="border-darkBorder"] {
+  border-color: var(--p-line) !important;
+}
+html.petalo #calendarContainer > div > div { border-color: var(--p-line) !important; }
+html.petalo [class*="text-neutral-400"],
+html.petalo [class*="text-neutral-500"] { color: var(--p-ink2) !important; }
+html.petalo [class*="text-neutral-900"],
+html.petalo [class*="text-neutral-800"] { color: var(--p-ink) !important; }
+
+/* Botones principales en degradado suave */
+html.petalo #newEventBtn,
+html.petalo #dayAgendaAddBtn {
+  background: var(--p-accent) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 14px rgba(233, 143, 176, .35);
+}
+html.petalo #views button[aria-current="true"],
+html.petalo #areas a[aria-current="page"] { color: var(--p-ink) !important; }
+
+/* Microinteracciones: salto breve al pulsar y destello discreto */
+html.petalo button,
+html.petalo .day-cell,
+html.petalo .event-chip,
+html.petalo [data-agenda-card] {
+  transition: transform .18s cubic-bezier(.3, 1.4, .5, 1), background-color .2s ease, box-shadow .2s ease, opacity .2s ease;
+}
+html.petalo button { position: relative; }
+html.petalo button:active,
+html.petalo .event-chip:active,
+html.petalo [data-agenda-card]:active { transform: translateY(-3px); }
+html.petalo button:hover:not(:disabled) { box-shadow: 0 4px 12px rgba(200, 120, 150, .12); }
+html.petalo button::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 30%, rgba(255, 220, 235, 0) 70%);
+  opacity: 0; pointer-events: none;
+}
+html.petalo button:active::after { animation: petaloSpark .5s ease-out; }
+@keyframes petaloSpark {
+  0% { opacity: 0; transform: scale(.3); }
+  35% { opacity: 1; transform: scale(2.2); }
+  100% { opacity: 0; transform: scale(3.2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.petalo button:active::after { animation: none; }
+  html.petalo button, html.petalo .event-chip, html.petalo [data-agenda-card] { transition: none; }
+}
+
+/* Día de hoy y día elegido */
+html.petalo .day-cell.chosen-date { outline-color: #e98fb0; }
+html.petalo .day-cell:hover { background-color: rgba(255, 255, 255, .45); }
+
+/* Iconos de tema: solo el destello rosa */
+html.petalo #sparkIcon { display: block; color: #d9719a; }
+html.petalo #sunIcon, html.petalo #moonIcon { display: none; }
+
+/* Escritorio, vista Día: tarjetas separadas tipo bento */
+@media (min-width: 1024px) {
+  html.petalo body[data-screen=day] #dayPanel {
+    gap: 12px; padding: 12px; background: transparent !important;
+    border: 0 !important; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+  html.petalo body[data-screen=day] #dayPanel > div {
+    background: var(--p-glass) !important;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--p-edge) !important;
+    border-radius: var(--p-radius) !important;
+    box-shadow: var(--p-shadow);
+  }
+  html.petalo body[data-screen=day] #dayPanel > div:nth-child(n+4) { border-left: 1px solid var(--p-edge) !important; }
+  html.petalo body[data-screen=day] #dayAgendaList { padding: 8px 10px; }
+  html.petalo body[data-screen=day] #dayPanel > div:last-child { border-radius: var(--p-radius) !important; }
+}
+
+/* ==========================================================
+   PÉTALO · ajustes 2
+   ========================================================== */
+
+/* Eventos: cada uno conserva su color (vista Día y agenda) */
+html.petalo [data-agenda-card] {
+  background: color-mix(in srgb, var(--tone) 20%, rgba(255, 255, 255, .2)) !important;
+  border-color: color-mix(in srgb, var(--tone) 34%, transparent) !important;
+}
+html.petalo [data-agenda-card]:hover {
+  background: color-mix(in srgb, var(--tone) 30%, rgba(255, 255, 255, .28)) !important;
+}
+
+/* Hechos, cancelados o tachados: apagados */
+html.petalo [data-agenda-card].opacity-60,
+html.petalo .event-chip.opacity-50,
+html.petalo .task-card.opacity-60 {
+  opacity: .42 !important;
+  filter: saturate(.2);
+}
+html.petalo .line-through {
+  color: #a3939c !important;
+  text-decoration-color: #b9abb3;
+}
+
+/* Barra de vistas (Día · Semana · Mes · Año) en la primera fila */
+html.petalo header nav[aria-label="Vistas"] {
+  padding: 0 !important;
+  margin: 0;
+}
+
+/* Bento grid en la vista Día (escritorio) */
+@media (min-width: 1024px) {
+  html.petalo body[data-screen=day] #dayPanel {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) !important;
+    grid-template-rows: auto 40px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) !important;
+    grid-template-areas:
+      "head head head"
+      "lbl lbl rem"
+      "list list rem"
+      "list list rem"
+      "fin nota nota" !important;
+    gap: 12px;
+  }
+  html.petalo body[data-screen=day] #dayPanel > div:nth-child(1) { grid-area: head !important; }
+  html.petalo body[data-screen=day] #dayTasksLabel { grid-area: lbl !important; }
+  html.petalo body[data-screen=day] #dayAgendaList { grid-area: list !important; }
+  html.petalo body[data-screen=day] #dayRemindersBox { grid-area: rem !important; }
+  html.petalo body[data-screen=day] #dayFinBox { grid-area: fin !important; }
+  html.petalo body[data-screen=day] #dayPanel > div:last-child { grid-area: nota !important; }
+  html.petalo body[data-screen=day] #dayPanel > div { min-height: 0; }
+  html.petalo body[data-screen=day] #dayPanel > div:nth-child(n+4) { border-left: 1px solid var(--p-edge) !important; }
+  html.petalo body[data-screen=day] #dayRemindersList { max-height: none; }
+}
+
+/* ==========================================================
+   PÉTALO · opacidad unificada de eventos en todas las vistas
+   (mismos valores que la vista Día)
+   ========================================================== */
+html.petalo .event-chip[style]:not(.is-deadline),
+html.petalo [data-agenda-card],
+html.petalo .weekRow {
+  background: color-mix(in srgb, var(--tone) 20%, rgba(255, 255, 255, .2)) !important;
+  border-color: color-mix(in srgb, var(--tone) 34%, transparent) !important;
+}
+html.petalo .event-chip[style]:not(.is-deadline):hover,
+html.petalo [data-agenda-card]:hover,
+html.petalo .weekRow:hover {
+  background: color-mix(in srgb, var(--tone) 30%, rgba(255, 255, 255, .28)) !important;
+}
+html.petalo .weekRow.opacity-50,
+html.petalo .weekRow.opacity-60 {
+  opacity: .42 !important;
+  filter: saturate(.2);
+}
+
+/* ==========================================================
+   VISTA TAREAS · más opacidad (tarjetas y columnas)
+   ========================================================== */
+html.petalo [data-board] > div {
+  background-color: rgba(255, 255, 255, .42) !important;
+}
+html.petalo [data-board] .task-card {
+  background-color: color-mix(in srgb, var(--tone, #ffffff) 12%, rgba(255, 255, 255, .62)) !important;
+}
+
+
+/* ==========================================================
+   PÉTALO · vista Semana: más opacidad en los eventos
+   ========================================================== */
+html.petalo .weekRow {
+  background: color-mix(in srgb, var(--tone) 26%, rgba(255, 255, 255, .5)) !important;
+  border-color: color-mix(in srgb, var(--tone) 40%, transparent) !important;
+}
+
+/* ==========================================================
+   PÉTALO · hechos, cancelados y omitidos: en gris (todas las vistas)
+   ========================================================== */
+html.petalo .event-chip.opacity-50,
+html.petalo .event-chip.opacity-60,
+html.petalo .weekRow.opacity-50,
+html.petalo .weekRow.opacity-60,
+html.petalo [data-agenda-card].opacity-60,
+html.petalo .task-card.opacity-60 {
+  background: rgba(229, 231, 235, .7) !important;
+  border-color: rgba(156, 163, 175, .5) !important;
+  opacity: .8 !important;
+  filter: grayscale(1);
+}
+html.petalo .weekRow.opacity-50 *,
+html.petalo .weekRow.opacity-60 *,
+html.petalo .event-chip.opacity-50 *,
+html.petalo .event-chip.opacity-60 *,
+html.petalo [data-agenda-card].opacity-60 *,
+html.petalo .task-card.opacity-60 * {
+  color: #7b7f88 !important;
+}
+
+/* ==========================================================
+   PÉTALO · semana: activos más opacos; hechos/no hechos en gris
+   (en la semana la clase de estado va en el título, no en la tarjeta)
+   ========================================================== */
+html.petalo .weekRow:not(:has(.weekTitle.opacity-50)) {
+  background: color-mix(in srgb, var(--tone) 34%, rgba(255, 255, 255, .72)) !important;
+  border-color: color-mix(in srgb, var(--tone) 46%, transparent) !important;
+}
+html.petalo .weekRow:has(.weekTitle.opacity-50) {
+  background: rgba(229, 231, 235, .85) !important;
+  border-color: rgba(156, 163, 175, .5) !important;
+}
+html.petalo .weekRow:has(.weekTitle.opacity-50) * {
+  color: #7b7f88 !important;
+}
+html.petalo .weekRow:has(.weekTitle.opacity-50) .weekTitle {
+  opacity: .9;
+}
