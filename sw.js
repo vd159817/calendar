@@ -2,7 +2,7 @@
 // Primero internet (siempre ves la última versión); si no hay conexión, usa la copia guardada.
 // También guarda las librerías externas (Tailwind, fuentes y Firebase) para que la app abra sin internet.
 // NO toca las llamadas a Firestore/Auth: esas las maneja Firebase directamente.
-var VERSION = 'calendario-v2';
+var VERSION = 'calendario-v3';
 var ARCHIVOS = [
   './',
   './index.html',
