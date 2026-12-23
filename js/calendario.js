@@ -2907,7 +2907,7 @@
       // --- AVISOS (mientras la app está abierta) ---
       const canNotify = () => 'Notification' in window && Notification.permission === 'granted';
       function sendNotice(title, body, tag) {
-        const options = { body, tag, icon: 'icon-192.png', vibrate: [200, 100, 200] };
+        const options = { body, tag, icon: new URL('../images/icon-192.png', location.href).href, vibrate: [200, 100, 200] };
         const fallback = () => { try { new Notification(title, options); } catch (e) { showToast(title); } };
         if (navigator.serviceWorker && navigator.serviceWorker.controller) {
           navigator.serviceWorker.ready.then(r => r.showNotification(title, options)).catch(fallback);
@@ -3265,3 +3265,6 @@
       setTimeout(runAutoBackup, 1500);
     })();
   
+if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('../sw.js').catch(console.warn);
+}

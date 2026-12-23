@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" class="light">
-<head><script>if(location.protocol==='file:')location.replace('agenda.html'+(location.hash||'#v=notes'))</script>
+<head><script>if(location.protocol==='file:')location.replace('agenda.html'+(location.hash||'#v=year'))</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#ffffff" />
@@ -9,16 +9,18 @@
   <meta name="apple-mobile-web-app-title" content="Calendar" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Minimalist Calendar</title>
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../images/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
   <!-- Tailwind CSS -->
   
   <!-- Fuente Inter -->
 
   
-<link rel="stylesheet" href="estilos.css"></head>
-<body data-page="archivo" class="bg-white text-neutral-900 dark:bg-darkBg dark:text-neutral-100 min-h-screen flex flex-col antialiased selection:bg-neutral-900 selection:text-white dark:selection:bg-white dark:selection:text-black">
+<link rel="stylesheet" href="../css/estilos.css">
+<link rel="manifest" href="../json/manifest.json">
+</head>
+<body data-page="planificacion" class="bg-white text-neutral-900 dark:bg-darkBg dark:text-neutral-100 min-h-screen flex flex-col antialiased selection:bg-neutral-900 selection:text-white dark:selection:bg-white dark:selection:text-black">
 
   <!-- Barra Superior Minimalista -->
   <header class="w-full border-b border-neutral-200/80 dark:border-darkBorder bg-white/80 dark:bg-darkBg/80 backdrop-blur-md sticky top-0 z-30">
@@ -446,14 +448,14 @@
   <!-- ========================================================= -->
   <!-- LÓGICA DE LA APLICACIÓN                                   -->
   <!-- ========================================================= -->
-  <script src="calendario.js"></script>
+  <script src="../js/calendario.js"></script>
 
   <!-- ========================================================= -->
   <!-- SINCRONIZACIÓN CON FIREBASE (Auth + Firestore)            -->
   <!-- Los datos siguen guardándose primero en este dispositivo. -->
   <!-- ========================================================= -->
-  <script src="nube.js"></script>
-  <script src="extras.js"></script>
+  <script src="../js/nube.js"></script>
+  <script src="../js/extras.js"></script>
 
 </body>
 </html>

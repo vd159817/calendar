@@ -5,17 +5,19 @@ import webbrowser,sys
 
 HOST='127.0.0.1'
 PORT=8787
-ROOT=Path(__file__).resolve().parent
-FILES={'agenda.html':'text/html','planificacion.html':'text/html','archivo.html':'text/html','calendario.js':'text/javascript','nube.js':'text/javascript','estilos.css':'text/css'}
 from urllib.parse import unquote
-for asset in ROOT.iterdir():
-    if asset.suffix in ['.jpg','.png','.svg','.js','.html'] or asset.name=='manifest.json':
-        FILES[asset.name]={'.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.js':'text/javascript','.html':'text/html','.json':'application/json'}[asset.suffix]
+from mimetypes import guess_type
+ROOT=Path(__file__).resolve().parents[1]
+FILES={}
+for folder in ('html','js','css','images','json','.'):
+    for asset in (ROOT/folder).iterdir():
+        if asset.is_file() and (asset.suffix in ('.jpg','.png','.svg','.js','.html','.css') or asset.name=='manifest.json'):
+            FILES[asset.relative_to(ROOT).as_posix()]={'.js':'text/javascript','.css':'text/css'}.get(asset.suffix) or guess_type(asset.name)[0]
 class CalendarHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.headers.get('Host')!=f'{HOST}:{PORT}':
             return self.send_error(403)
-        key=self.path.split('?',1)[0][1:] or 'agenda.html'
+        key=self.path.split('?',1)[0][1:] or 'index.html'
         key=unquote(key)
         if key not in FILES:
             return self.send_error(404)
@@ -30,7 +32,7 @@ class CalendarHandler(BaseHTTPRequestHandler):
         self.wfile.write(content)
 
 if __name__=='__main__':
-    url=f'http://{HOST}:{PORT}/agenda.html'
+    url=f'http://{HOST}:{PORT}/html/agenda.html'
     with ThreadingHTTPServer((HOST,PORT),CalendarHandler) as app:
         print('Calendar at',url,' · Keep this window open. Press Ctrl+C to stop.',flush=True)
         if '--prueba' not in sys.argv:

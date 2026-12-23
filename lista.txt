@@ -1,0 +1,41 @@
+Listado de rutas de carpetas para el volumen Windows
+El número de serie del volumen es FAA2-4A9A
+C:.
+|   index.html
+|   lista.txt
+|   sw.js
+|   
++---assets
++---css
+|       estilos.css
+|       
++---html
+|       agenda.html
+|       archivo.html
+|       planificacion.html
+|       
++---images
+|       apple-touch-icon.png
+|       favicon-32.png
+|       favicon.svg
+|       foto flores.jpg
+|       icon-192.png
+|       icon-512.png
+|       icon-maskable-512.png
+|       
++---js
+|       calendario.js
+|       extras.js
+|       nube.js
+|       sw.js
+|       
++---json
+|       manifest.json
+|       Ratings-2027-2036.json
+|       
++---py
+|       Iniciar.py
+|       
+\---txt
+        README.txt
+        
