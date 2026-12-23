@@ -7,6 +7,6 @@ if not errorlevel 1 (
   python Iniciar.py
 )
 if errorlevel 1 (
-  echo Si no tienes Python 3, abre agenda.html directamente.
+  echo If Python 3 is unavailable, open agenda.html directly.
   pause
 )

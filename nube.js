@@ -17,15 +17,15 @@
     // ---------- Estado y avisos ----------
     const DOT = { local: '#a3a3a3', ok: '#10b981', syncing: '#f59e0b', offline: '#f59e0b', error: '#ef4444' };
     const TXT = {
-      local: 'Sin sesión: tus datos solo están en este dispositivo. Inicia sesión para verlos también en tus otros dispositivos.',
-      ok: 'Sincronizado.',
-      syncing: 'Sincronizando…',
-      offline: 'Sin conexión: tus cambios se enviarán cuando vuelva internet.'
+      local: 'Signed out. Your data is stored on this device. Sign in to access it on other devices.',
+      ok: 'Synced.',
+      syncing: 'Syncing…',
+      offline: 'Offline. Changes will sync when you reconnect.'
     };
     let user = null, auth = null, db = null, Au = null, F = null;
     const pending=new Map(), ready=new Set(), failures=new Map();
     let epoch=0,lastError='',started=0;
-    const labels={events:'eventos',tasks:'tareas',log:'registro',diary:'notas',lists:'listas',goals:'metas',cats:'categorías'};
+    const labels={events:'events',tasks:'tasks',log:'history',diary:'notes',lists:'lists',goals:'goals',cats:'categories'};
     const retry=document.createElement('button');
     retry.id='retryCloud';retry.type='button';retry.hidden=true;
     retry.className='px-3 py-2 rounded-lg border text-xs';
@@ -42,13 +42,13 @@
       }else if(user && !navigator.onLine)status='offline';
       else if(user && waiting.length){
         status='syncing';
-        detail=(slow?'Firebase aún no confirma los datos. Pendiente de confirmación · ':'Sincronizando · ')+waiting.map(k=>labels[k]).join(', ');
-        if(slow)detail+='. Tus cambios locales siguen en este navegador.';
+        detail=(slow?'Waiting for Firebase confirmation · ':'Syncing · ')+waiting.map(k=>labels[k]).join(', ');
+        if(slow)detail+='. Your local changes are still in this browser.';
       }else if(user)status='ok';
       $('syncDot').style.background=DOT[status];
       $('syncStatusText').textContent=detail||TXT[status];
       retry.hidden=!(slow||status==='error'||status==='offline');
-      retry.textContent=lastError?'Recargar':'Reintentar';
+      retry.textContent=lastError?'Reload':'Retry';
     }
     retry.onclick=()=>{
       if(lastError){location.reload();return}
@@ -84,17 +84,17 @@
       switch (code) {
         case 'auth/invalid-credential':
         case 'auth/wrong-password':
-        case 'auth/user-not-found': return 'Correo o contraseña incorrectos.';
-        case 'auth/invalid-email': return 'El correo no es válido.';
-        case 'auth/too-many-requests': return 'Demasiados intentos. Espera un momento.';
-        case 'auth/network-request-failed': return 'Sin conexión.';
-        case 'auth/operation-not-allowed': return 'El acceso con correo y contraseña no está activado en Firebase.';
-        default: return 'No se pudo iniciar sesión (' + (code || 'error') + ').';
+        case 'auth/user-not-found': return 'Incorrect email or password.';
+        case 'auth/invalid-email': return 'Invalid email address.';
+        case 'auth/too-many-requests': return 'Too many attempts. Please wait a moment.';
+        case 'auth/network-request-failed': return 'Offline.';
+        case 'auth/operation-not-allowed': return 'Email and password sign-in is disabled in Firebase.';
+        default: return 'Sign-in failed (' + (code || 'error') + ').';
       }
     }
     function errText(e) {
-      if (e && e.code === 'permission-denied') return 'Permiso denegado: revisa las reglas de Firestore.';
-      return 'No se pudo sincronizar (' + ((e && e.code) || 'error') + ').';
+      if (e && e.code === 'permission-denied') return 'Permission denied. Check Firestore rules.';
+      return 'Sync failed (' + ((e && e.code) || 'error') + ').';
     }
 
     // ---------- Marcas de "cambios sin enviar" ----------
@@ -128,7 +128,7 @@
       return true;
     }
 
-    // Primera vez que este dispositivo se sincroniza: se unen los datos de ambos lados.
+    // Primera time que este dispositivo se sincroniza: se unen los datos de ambos lados.
     function merge(col, local, remote) {
       if (col === 'log' || col === 'diary') return S.mergeLog(Array.isArray(local) ? local : [], remote);
       if (col === 'events' || col === 'tasks' || col === 'cats') {
@@ -165,7 +165,7 @@
         failures.delete(col);
         if((ver[col]||0)===token.v)setDirty(col,false);
       }catch(err){
-        if(pending.get(col)===token)failures.set(col,err.code==='document-too-large'?'La colección supera el tamaño de un documento. Exporta un respaldo.':errText(err));
+        if(pending.get(col)===token)failures.set(col,err.code==='document-too-large'?'Collection exceeds the document size limit. Export a backup.':errText(err));
       }finally{
         if(pending.get(col)===token){
           pending.delete(col);
@@ -181,7 +181,7 @@
       let remote = null;
       if (snap.exists()) {
         try { remote = JSON.parse(snap.data().json); } catch (e) { remote = undefined; }
-        if (remote === undefined || !valid(col, remote)) { failures.set(col,'Formato de datos inesperado.'); refreshStatus(); return; }
+        if (remote === undefined || !valid(col, remote)) { failures.set(col,'Unexpected data format.'); refreshStatus(); return; }
       }
       ready.add(col);
       if(pending.has(col)&&!['log','diary'].includes(col))return;
@@ -191,7 +191,7 @@
       const first = !localStorage.getItem(firstKey);
       let result;
       if (remote === null) result = local;                 // la nube está vacía: se sube lo de este dispositivo
-      else if (first || col === 'log' || col === 'diary') result = merge(col, local, remote);  // primera vez (y el registro siempre): unir
+      else if (first || col === 'log' || col === 'diary') result = merge(col, local, remote);  // primera time (y el registro siempre): unir
       else if (dirty[col]) result = local;                 // hay cambios locales sin enviar: ganan
       else result = remote;                                // normal: manda la nube
       try { localStorage.setItem(firstKey, '1'); } catch (e) {}
@@ -221,7 +221,7 @@
         const fail=err=>{
           if(epoch!==generation)return;
           ready.delete(col);
-          failures.set(col,err.name==='QuotaExceededError'?'Sin espacio de almacenamiento local.':errText(err));
+          failures.set(col,err.name==='QuotaExceededError'?'Local storage full.':errText(err));
           refreshStatus();
         };
         unsubs.push(F.onSnapshot(ref,{includeMetadataChanges:true},snap=>{
@@ -245,7 +245,7 @@
       db = F.getFirestore(app);
     } catch (e) {
       console.error(e);
-      lastError = 'No se pudo cargar Firebase. El calendario sigue funcionando solo en este dispositivo.';
+      lastError = 'Firebase could not load. The calendar still works on this device.';
       refreshStatus();
     }
 
@@ -258,7 +258,7 @@
           await Au.signInWithEmailAndPassword(auth, $('syncEmail').value.trim(), $('syncPass').value);
           $('syncPass').value = '';
           closeModal();
-          S.toast('Sesión iniciada');
+          S.toast('Signed in');
         } catch (err) {
           $('syncError').textContent = authMsg(err.code);
         } finally {
@@ -267,7 +267,7 @@
       });
 
       $('syncSignOutBtn').addEventListener('click', async () => {
-        try { await Au.signOut(auth); closeModal(); S.toast('Sesión cerrada'); } catch (e) {}
+        try { await Au.signOut(auth); closeModal(); S.toast('Signed out'); } catch (e) {}
       });
 
       Au.onAuthStateChanged(auth, (u) => {

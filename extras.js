@@ -1,4 +1,4 @@
-/* extras.js — Edición en bloque y deshacer para Calendario Minimalista.
+/* extras.js — Bulk edit y deshacer para Minimalist Calendar.
    Se carga DESPUÉS de calendario.js (y de nube.js). Trabaja directamente sobre
    los mismos datos del navegador (localStorage, bloques "cal.v3.events.AAAA-MM")
    y recarga la página después de cada cambio para que la vista quede al día. */
@@ -17,7 +17,7 @@
   const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + 'T00:00:00'));
   const monthOf = (r) => (/^\d{4}-\d{2}/.test(r.date) ? r.date.slice(0, 7) : 'otros');
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
-  const fmtWhen = (iso) => { try { return new Date(iso).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }); } catch (e) { return ''; } };
+  const fmtWhen = (iso) => { try { return new Date(iso).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' }); } catch (e) { return ''; } };
 
   // ---------- utilidades ----------
   function toast(msg) {
@@ -31,14 +31,14 @@
 
   function readDirty() { try { return JSON.parse(localStorage.getItem(DIRTY_KEY)) || {}; } catch (e) { return {}; } }
   // Marca columnas como "cambios locales sin enviar": al recargar, nube.js sube lo de este navegador
-  // en vez de bajar la copia de la nube y pisar el cambio.
+  // en time de bajar la copia de la nube y pisar el cambio.
   function markDirty(cols) {
     const d = readDirty();
     cols.forEach((c) => { d[c] = true; });
     try { localStorage.setItem(DIRTY_KEY, JSON.stringify(d)); } catch (e) { /* sin espacio */ }
   }
 
-  // ---------- eventos ----------
+  // ---------- events ----------
   function eventKeys() { return Object.keys(localStorage).filter((k) => k.startsWith(EV_PREFIX)); }
   function readEvents() {
     return eventKeys().flatMap((k) => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } });
@@ -75,8 +75,8 @@
   }
   function undoLast() {
     const snap = getSnapshot();
-    if (!snap) { toast('No hay nada que deshacer'); return; }
-    if (!confirm(`¿Deshacer "${snap.label}" (${fmtWhen(snap.at)})?\n\nSe restaura el calendario como estaba en ese momento. Se pierden los cambios hechos después (marcar hechos, tareas, notas).`)) return;
+    if (!snap) { toast('Nothing to undo'); return; }
+    if (!confirm(`Undo "${snap.label}" (${fmtWhen(snap.at)})?\n\nThis restores the calendar to that point. Later changes to completion status, tasks and notes will be lost.`)) return;
     restoreData(snap.data);
     markDirty(SYNC_COLS);
     try { localStorage.removeItem(UNDO_KEY); } catch (e) { /* nada */ }
@@ -85,11 +85,11 @@
   // Guarda un punto de restauración y luego escribe. Si la escritura falla, vuelve al punto guardado.
   function safeWrite(label, fn) {
     const saved = takeSnapshot(label);
-    if (!saved && !confirm('No hay espacio en el navegador para guardar un punto de deshacer.\n¿Hacer el cambio sin poder deshacerlo?')) return false;
+    if (!saved && !confirm('The browser has no space for a restore point.\nContinue without the option to undo?')) return false;
     const before = saved ? getSnapshot().data : null;
     try { fn(); return true; } catch (e) {
       if (before) restoreData(before);
-      toast('No se pudo guardar (¿sin espacio?). No se cambió nada.');
+      toast('Could not save. Check storage space. Nothing changed.');
       return false;
     }
   }
@@ -117,9 +117,9 @@
   }
   function parseBulk(text) {
     let parsed;
-    try { parsed = JSON.parse(text); } catch (e) { return { error: 'El texto no es JSON válido: ' + e.message }; }
+    try { parsed = JSON.parse(text); } catch (e) { return { error: 'Invalid JSON: ' + e.message }; }
     const arr = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.events) ? parsed.events : null);
-    if (!arr) return { error: 'Debe ser una lista [ ... ] o un objeto con "events".' };
+    if (!arr) return { error: 'Use an array [ ... ] or an object with an "events" property.' };
     const existing = new Set(readEvents().map((e) => String(e.id)));
     const seen = new Set();
     const ok = [];
@@ -138,19 +138,19 @@
   window.addEventListener('change', (e) => {
     const t = e.target;
     if (!t || t.id !== 'importJsonInput' || !t.files || !t.files[0]) return;
-    if (takeSnapshot('Importación de ' + t.files[0].name)) {
-      setTimeout(() => showUndoBar('Respaldo guardado antes de importar.'), 1500);
+    if (takeSnapshot('Import from ' + t.files[0].name)) {
+      setTimeout(() => showUndoBar('Backup saved before import.'), 1500);
     }
   }, true);
 
-  // ---------- barra flotante "Deshacer" ----------
+  // ---------- barra flotante "Undo" ----------
   function showUndoBar(text) {
     let bar = $('xbUndoBar');
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'xbUndoBar';
       bar.className = 'hidden';
-      bar.innerHTML = '<span id="xbUndoBarText"></span><button type="button" id="xbUndoBarBtn">Deshacer</button>';
+      bar.innerHTML = '<span id="xbUndoBarText"></span><button type="button" id="xbUndoBarBtn">Undo</button>';
       document.body.appendChild(bar);
       $('xbUndoBarBtn').addEventListener('click', undoLast);
     }
@@ -197,43 +197,43 @@
   const HTML = `
     <div class="xb-card" role="dialog" aria-labelledby="xbTitle">
       <div class="xb-head">
-        <h2 id="xbTitle">Edición en bloque</h2>
-        <button type="button" id="xbClose" aria-label="Cerrar">✕</button>
+        <h2 id="xbTitle">Bulk edit</h2>
+        <button type="button" id="xbClose" aria-label="Close">✕</button>
       </div>
       <div class="xb-tabs">
-        <button type="button" data-tab="add" class="on">Agregar (JSON)</button>
-        <button type="button" data-tab="del">Borrar</button>
+        <button type="button" data-tab="add" class="on">Add (JSON)</button>
+        <button type="button" data-tab="del">Delete</button>
       </div>
 
       <section data-pane="add">
-        <p class="xb-help">Pega una lista de eventos. Cada uno necesita <code>title</code> y <code>date</code> (AAAA-MM-DD). Opcionales: <code>id</code>, <code>allDay</code>, <code>startTime</code>, <code>endTime</code>, <code>color</code> (#RRGGBB), <code>notes</code>, <code>done</code>, <code>priority</code>. Si un <code>id</code> ya existe en el calendario, ese evento se omite.</p>
-        <textarea id="xbJson" rows="10" spellcheck="false" placeholder='[{"title":"30.5 · Tarea 1 (semana 3)","date":"2027-01-06","allDay":true,"color":"#8B5CF6"}]'></textarea>
+        <p class="xb-help">Paste a list of events. Each event requires <code>title</code> and <code>date</code> (YYYY-MM-DD). Optional fields: <code>id</code>, <code>allDay</code>, <code>startTime</code>, <code>endTime</code>, <code>color</code> (#RRGGBB), <code>notes</code>, <code>done</code>, <code>priority</code>. If an <code>id</code> already exists in the calendar, that event is skipped.</p>
+        <textarea id="xbJson" rows="10" spellcheck="false" placeholder='[{"title":"30.5 · Task 1 (week 3)","date":"2027-01-06","allDay":true,"color":"#8B5CF6"}]'></textarea>
         <div class="xb-row">
-          <button type="button" id="xbPreview">Revisar</button>
-          <button type="button" id="xbApply" disabled>Agregar al calendario</button>
+          <button type="button" id="xbPreview">Preview</button>
+          <button type="button" id="xbApply" disabled>Add to calendar</button>
           <span id="xbAddResult"></span>
         </div>
       </section>
 
       <section data-pane="del" hidden>
         <div class="xb-row">
-          <input type="text" id="xbq" placeholder="Buscar en el título">
-          <input type="date" id="xbFrom" title="Desde">
-          <input type="date" id="xbTo" title="Hasta">
+          <input type="text" id="xbq" placeholder="Search titles">
+          <input type="date" id="xbFrom" title="From">
+          <input type="date" id="xbTo" title="To">
         </div>
         <div class="xb-row">
-          <button type="button" id="xbSelVis">Seleccionar todos los que se ven</button>
-          <button type="button" id="xbSelNone">Quitar selección</button>
+          <button type="button" id="xbSelVis">Select all visible</button>
+          <button type="button" id="xbSelNone">Clear selection</button>
           <span id="xbCount" class="xb-help"></span>
         </div>
         <div id="xbList" class="xb-list"></div>
         <div class="xb-row">
-          <button type="button" id="xbDelete" class="danger" disabled>Borrar seleccionados (0)</button>
+          <button type="button" id="xbDelete" class="danger" disabled>Delete selected (0)</button>
         </div>
       </section>
 
       <div class="xb-foot">
-        <button type="button" id="xbUndo">Deshacer último cambio en bloque</button>
+        <button type="button" id="xbUndo">Undo last bulk edit</button>
         <span id="xbUndoInfo"></span>
       </div>
     </div>`;
@@ -269,10 +269,10 @@
   function closeModal() { const m = $('xbModal'); if (m) m.classList.add('hidden'); }
   function refreshUndoInfo() {
     const s = getSnapshot();
-    $('xbUndo').disabled = !s;
-    $('xbUndoInfo').textContent = s ? `Último: ${s.label} · ${fmtWhen(s.at)}` : 'Nada que deshacer';
+    if ($('xbUndo')) $('xbUndo').disabled = !s;
+    if ($('xbUndo')) $('xbUndoInfo').textContent = s ? `Last: ${s.label} · ${fmtWhen(s.at)}` : 'Nothing to undo';
     const menu = $('xbUndoMenuBtn');
-    if (menu) menu.title = s ? `Último: ${s.label}` : 'Nada que deshacer';
+    if (menu) menu.title = s ? `Last: ${s.label}` : 'Nothing to undo';
   }
 
   // --- agregar en bloque ---
@@ -280,7 +280,7 @@
     const out = $('xbAddResult');
     if (p.error) { out.className = 'xb-err'; out.textContent = p.error; return; }
     out.className = p.ok.length ? 'xb-ok' : 'xb-err';
-    out.textContent = `${p.ok.length} listos para agregar · ${p.skipped} ya existían · ${p.invalid} inválidos (de ${p.total})`;
+    out.textContent = `${p.ok.length} ready to add · ${p.skipped} duplicates · ${p.invalid} invalid (out of ${p.total})`;
   }
 
   // --- borrar en bloque ---
@@ -299,14 +299,14 @@
         <span class="xb-dot" style="background:${esc(e.color || '#2563EB')}"></span>
         <span>${esc(e.title)}</span>
         <span class="xb-meta">${esc(e.date)}${e.allDay ? '' : ' ' + esc(e.startTime || '')}</span>
-      </label>`).join('') || '<p class="xb-help" style="padding:10px">Sin resultados.</p>';
+      </label>`).join('') || '<p class="xb-help" style="padding:10px">No results.</p>';
     updateDeleteCount();
   }
   function updateDeleteCount() {
-    const extra = shownRows.length > 500 ? ' · se muestran 500, afina el filtro' : '';
-    $('xbCount').textContent = `${shownRows.length} encontrados · ${selected.size} seleccionados${extra}`;
+    const extra = shownRows.length > 500 ? ' · showing 500, narrow your search' : '';
+    $('xbCount').textContent = `${shownRows.length} found · ${selected.size} selected${extra}`;
     $('xbDelete').disabled = !selected.size;
-    $('xbDelete').textContent = `Borrar seleccionados (${selected.size})`;
+    $('xbDelete').textContent = `Delete selected (${selected.size})`;
   }
 
   function wire() {
@@ -324,7 +324,7 @@
     $('xbApply').addEventListener('click', () => {
       const p = parseBulk($('xbJson').value);
       if (!p.ok || !p.ok.length) return showAddResult(p);
-      if (safeWrite(`Agregar ${p.ok.length} evento(s) en bloque`, () => writeEvents(readEvents().concat(p.ok)))) location.reload();
+      if (safeWrite(`Add ${p.ok.length} event(s) in bulk`, () => writeEvents(readEvents().concat(p.ok)))) location.reload();
     });
 
     ['xbq', 'xbFrom', 'xbTo'].forEach((id) => $(id).addEventListener('input', renderDelete));
@@ -339,14 +339,14 @@
     $('xbDelete').addEventListener('click', () => {
       const ids = new Set(selected);
       if (!ids.size) return;
-      if (!confirm(`¿Borrar ${ids.size} evento(s)?\n\nSe puede deshacer con "Deshacer último cambio en bloque".`)) return;
+      if (!confirm(`Delete ${ids.size} event(s)?\n\nTo reverse this, use "Undo last bulk edit".`)) return;
       const remaining = readEvents().filter((e) => !ids.has(String(e.id)));
-      if (safeWrite(`Borrar ${ids.size} evento(s) en bloque`, () => writeEvents(remaining))) location.reload();
+      if (safeWrite(`Delete ${ids.size} event(s) in bulk`, () => writeEvents(remaining))) location.reload();
     });
     $('xbUndo').addEventListener('click', undoLast);
   }
 
-  // ---------- entradas en el menú Datos ----------
+  // ---------- entradas en el menú Data ----------
   function addMenuItems() {
     const dd = $('dataDropdown');
     if (!dd) return;
@@ -359,8 +359,8 @@
       b.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dot}"></span>${text}`;
       return b;
     };
-    const edit = mk('xbOpenBtn', 'Edición en bloque…', 'bg-emerald-500');
-    const undo = mk('xbUndoMenuBtn', 'Deshacer último cambio en bloque', 'bg-neutral-400');
+    const edit = mk('xbOpenBtn', 'Bulk edit…', 'bg-emerald-500');
+    const undo = mk('xbUndoMenuBtn', 'Undo last bulk edit', 'bg-neutral-400');
     dd.insertBefore(edit, sep);
     dd.insertBefore(undo, sep);
     edit.addEventListener('click', () => { dd.classList.add('hidden'); openModal('add'); });

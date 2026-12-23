@@ -53,7 +53,7 @@
     .is-deadline span, .is-deadline div, .is-deadline p { color:#fff !important; }
     .day-cell.has-deadline { background:rgba(153,27,27,0.13); }
     .task-card { touch-action: manipulation; user-select: none; }
-    /* Lustro / Década: barras seleccionadas (selección múltiple) */
+    /* 5 years / Decade: barras seleccionadas (selección múltiple) */
     .plan-sel { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2563eb; }
     .dark .plan-sel { box-shadow: 0 0 0 2px #0d0d0d, 0 0 0 4px #60a5fa; }
 
@@ -68,7 +68,7 @@
     .acts-sm .act svg { width:12px; height:12px; }
     .is-deadline .act { color:#fff; }
     .is-deadline .act.is-on { background:rgba(255,255,255,0.28); }
-    /* En el mes los eventos son solo de lectura: el clic pasa al día */
+    /* En el month los events son solo de lectura: el clic pasa al día */
     .month-chip { pointer-events:none; }
 
     /* Puntito de prioridad, esquina superior derecha */
@@ -83,13 +83,13 @@
     .dark .star { color:#555; }
     .star.is-on, .dark .star.is-on { color:#f59e0b; }
     .stars-lg .star { font-size:26px; width:34px; }
-    /* En el celular las del mes son solo de vista: se marcan abajo, en la nota */
-    /* En el mes las estrellas son solo de vista: se marcan abajo, en la nota del día */
+    /* En el celular las del month son solo de vista: se marcan abajo, en la note */
+    /* En el month las estrellas son solo de vista: se marcan abajo, en la note del día */
     .stars-cell { pointer-events:none; }
     @media (max-width: 639px) { .stars-cell .star { font-size:9px; width:9px; padding:0; } }
     @media (min-width: 1024px) and (max-width: 1279px) { .stars-cell .star { font-size:11px; width:11px; } }
 
-    /* Mes a pantalla completa (computador): la cuadrícula llena el alto sin scroll ni márgenes laterales */
+    /* Month a pantalla completa (computador): la cuadrícula llena el alto sin scroll ni márgenes laterales */
     @media (min-width: 1024px) {
       body.fit-month { height:100dvh; min-height:0; overflow:hidden; }
       body.fit-month header > div { max-width:none !important; }
@@ -101,7 +101,7 @@
       body.fit-month #dayPanel { position:static !important; align-self:stretch !important; max-height:none !important; }
     }
     .note-card { text-align:left; }
-    /* Finanzas del día: +ganado / -gastado */
+    /* Finances del día: +ganado / -gastado */
     .fin-cell { font-size:11px; line-height:1; font-variant-numeric:tabular-nums; padding:3px 2px 0; pointer-events:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .fin-pos { color:#059669; } .fin-neg { color:#dc2626; } .fin-sep { color:#8a8a8a; }
     .dark .fin-pos { color:#34d399; } .dark .fin-neg { color:#f87171; }
@@ -121,7 +121,7 @@
       border-radius: 0.5rem;
     }
 
-    /* ---- Tema Brillitos: degradado rosa y amarillo, destellos y cristal ---- */
+    /* ---- Theme Brillitos: degradado rosa y amarillo, destellos y cristal ---- */
     html.rosa { color-scheme: light; }
     html.rosa body { background:linear-gradient(135deg,#ffc4dd 0%,#ffdce8 30%,#fff0c2 65%,#ffd0e6 100%) fixed !important; color:#4a1f3a; }
     html.rosa body::before, html.rosa body::after { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; animation:titilar 4s ease-in-out infinite alternate; }
@@ -140,7 +140,7 @@
     html.rosa #sunIcon, html.rosa #moonIcon { display:none; }
     #sparkIcon { display:none; } html.rosa #sparkIcon { display:block; color:#b92f70; }
 
-    /* ---- Tema Espacio: nebulosa morada, estrellas y cristal ---- */
+    /* ---- Theme Espacio: nebulosa morada, estrellas y cristal ---- */
     html.espacio body { background:radial-gradient(ellipse at 15% 20%,rgba(155,80,230,.55),transparent 50%),radial-gradient(ellipse at 85% 80%,rgba(80,90,220,.45),transparent 50%),radial-gradient(ellipse at 70% 10%,rgba(215,90,200,.28),transparent 40%),linear-gradient(160deg,#1b0b38,#0c0620 60%,#1d0d42) fixed !important; color:#efe8ff; }
     html.espacio body::before, html.espacio body::after { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; animation:titilar 4s ease-in-out infinite alternate; }
     html.espacio body::before { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cpath fill='white' d='M30 31Q30 40 39 40Q30 40 30 49Q30 40 21 40Q30 40 30 31Z'/%3E%3Cpath fill='%23c4a8ff' d='M150 15Q150 20 155 20Q150 20 150 25Q150 20 145 20Q150 20 150 15Z'/%3E%3Cpath fill='white' d='M95 123Q95 130 102 130Q95 130 95 137Q95 130 88 130Q95 130 95 123Z'/%3E%3Cpath fill='%23e6b3ff' d='M190 166Q190 170 194 170Q190 170 190 174Q190 170 186 170Q190 170 190 166Z'/%3E%3Cpath fill='%23c4a8ff' d='M40 182Q40 185 43 185Q40 185 40 188Q40 185 37 185Q40 185 40 182Z'/%3E%3C/svg%3E"); }
@@ -312,7 +312,7 @@ body[data-screen=month] #dayAgendaList .agendaRow{padding-block:3px}
 
 
 /* ==========================================================
-   TEMA PÉTALO — minimalista, cristal y fondo fotográfico opcional.
+   TEMA PÉTALO — minimalista, cristal y fondo fotográfico optional.
    Solo afecta cuando <html> tiene la clase "petalo".
    ========================================================== */
 html.petalo {
@@ -338,7 +338,7 @@ html.petalo body {
     radial-gradient(ellipse 55% 55% at 8% 92%, #fff6d6 0%, transparent 70%);
   background-attachment: fixed;
 }
-/* Fotografía de fondo (si el usuario la cargó) */
+/* Background photo (si el usuario la cargó) */
 html.petalo.has-photo body::before {
   content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
   background-image: var(--petalo-photo); background-size: cover; background-position: center;
@@ -427,7 +427,7 @@ html.petalo button:active::after { animation: petaloSpark .5s ease-out; }
   html.petalo button, html.petalo .event-chip, html.petalo [data-agenda-card] { transition: none; }
 }
 
-/* Día de hoy y día elegido */
+/* Day de hoy y día elegido */
 html.petalo .day-cell.chosen-date { outline-color: #e98fb0; }
 html.petalo .day-cell:hover { background-color: rgba(255, 255, 255, .45); }
 
@@ -435,7 +435,7 @@ html.petalo .day-cell:hover { background-color: rgba(255, 255, 255, .45); }
 html.petalo #sparkIcon { display: block; color: #d9719a; }
 html.petalo #sunIcon, html.petalo #moonIcon { display: none; }
 
-/* Escritorio, vista Día: tarjetas separadas tipo bento */
+/* Escritorio, vista Day: tarjetas separadas tipo bento */
 @media (min-width: 1024px) {
   html.petalo body[data-screen=day] #dayPanel {
     gap: 12px; padding: 12px; background: transparent !important;
@@ -457,7 +457,7 @@ html.petalo #sunIcon, html.petalo #moonIcon { display: none; }
    PÉTALO · ajustes 2
    ========================================================== */
 
-/* Eventos: cada uno conserva su color (vista Día y agenda) */
+/* Eventos: cada uno conserva su color (vista Day y agenda) */
 html.petalo [data-agenda-card] {
   background: color-mix(in srgb, var(--tone) 20%, rgba(255, 255, 255, .2)) !important;
   border-color: color-mix(in srgb, var(--tone) 34%, transparent) !important;
@@ -478,13 +478,13 @@ html.petalo .line-through {
   text-decoration-color: #b9abb3;
 }
 
-/* Barra de vistas (Día · Semana · Mes · Año) en la primera fila */
-html.petalo header nav[aria-label="Vistas"] {
+/* Barra de vistas (Day · Week · Month · Year) en la primera fila */
+html.petalo header nav[aria-label="Views"] {
   padding: 0 !important;
   margin: 0;
 }
 
-/* Bento grid en la vista Día (escritorio) */
+/* Bento grid en la vista Day (escritorio) */
 @media (min-width: 1024px) {
   html.petalo body[data-screen=day] #dayPanel {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) !important;
@@ -494,7 +494,7 @@ html.petalo header nav[aria-label="Vistas"] {
       "lbl lbl rem"
       "list list rem"
       "list list rem"
-      "fin nota nota" !important;
+      "fin note note" !important;
     gap: 12px;
   }
   html.petalo body[data-screen=day] #dayPanel > div:nth-child(1) { grid-area: head !important; }
@@ -502,15 +502,15 @@ html.petalo header nav[aria-label="Vistas"] {
   html.petalo body[data-screen=day] #dayAgendaList { grid-area: list !important; }
   html.petalo body[data-screen=day] #dayRemindersBox { grid-area: rem !important; }
   html.petalo body[data-screen=day] #dayFinBox { grid-area: fin !important; }
-  html.petalo body[data-screen=day] #dayPanel > div:last-child { grid-area: nota !important; }
+  html.petalo body[data-screen=day] #dayPanel > div:last-child { grid-area: note !important; }
   html.petalo body[data-screen=day] #dayPanel > div { min-height: 0; }
   html.petalo body[data-screen=day] #dayPanel > div:nth-child(n+4) { border-left: 1px solid var(--p-edge) !important; }
   html.petalo body[data-screen=day] #dayRemindersList { max-height: none; }
 }
 
 /* ==========================================================
-   PÉTALO · opacidad unificada de eventos en todas las vistas
-   (mismos valores que la vista Día)
+   PÉTALO · opacidad unificada de events en todas las vistas
+   (mismos valores que la vista Day)
    ========================================================== */
 html.petalo .event-chip[style]:not(.is-deadline),
 html.petalo [data-agenda-card],
@@ -530,7 +530,7 @@ html.petalo .weekRow.opacity-60 {
 }
 
 /* ==========================================================
-   VISTA TAREAS · más opacidad (tarjetas y columnas)
+   VISTA TAREAS · more opacidad (tarjetas y columnas)
    ========================================================== */
 html.petalo [data-board] > div {
   background-color: rgba(255, 255, 255, .42) !important;
@@ -541,7 +541,7 @@ html.petalo [data-board] .task-card {
 
 
 /* ==========================================================
-   PÉTALO · vista Semana: más opacidad en los eventos
+   PÉTALO · vista Week: more opacidad en los events
    ========================================================== */
 html.petalo .weekRow {
   background: color-mix(in srgb, var(--tone) 26%, rgba(255, 255, 255, .5)) !important;
@@ -572,7 +572,7 @@ html.petalo .task-card.opacity-60 * {
 }
 
 /* ==========================================================
-   PÉTALO · semana: activos más opacos; hechos/no hechos en gris
+   PÉTALO · semana: activos more opacos; hechos/no hechos en gris
    (en la semana la clase de estado va en el título, no en la tarjeta)
    ========================================================== */
 html.petalo .weekRow:not(:has(.weekTitle.opacity-50)) {
@@ -591,7 +591,7 @@ html.petalo .weekRow:has(.weekTitle.opacity-50) .weekTitle {
 }
 
 
-/* Agenda del día: con más de 7 eventos se divide en dos columnas (sin scroll ni paginación) */
+/* Daily agenda: con more de 7 events se divide en dos columnas (sin scroll ni paginación) */
 body[data-screen=day] #dayAgendaList.two-col{display:grid!important;grid-template-columns:1fr 1fr;grid-template-rows:repeat(7,auto);grid-auto-flow:column;gap:8px 12px;align-content:start;overflow:hidden;padding:4px 12px}
 body[data-screen=day] #dayAgendaList.two-col>*{margin:0!important;min-width:0}
 body[data-screen=day] #dayAgendaList.two-col>[data-agenda-card]{padding:8px 10px}

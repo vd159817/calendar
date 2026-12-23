@@ -1,4 +1,4 @@
-// Service worker del Calendario.
+// Service worker del Calendar.
 // Primero internet (siempre ves la última versión); si no hay conexión, usa la copia guardada.
 // También guarda las librerías externas (Tailwind, fuentes y Firebase) para que la app abra sin internet.
 // NO toca las llamadas a Firestore/Auth: esas las maneja Firebase directamente.
