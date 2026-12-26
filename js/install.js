@@ -57,7 +57,7 @@
         byId('manifestCheck').textContent='Check manifest.json, start URL and app icons.';
       }
     }
-    byId('calendarInstall').onclick = () => {
+    byId('installTop').onclick = byId('calendarInstall').onclick = () => {
       byId('dataDropdown').classList.add('hidden');
       dialog.showModal();
       check();

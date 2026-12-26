@@ -3,7 +3,7 @@
 // También guarda las librerías externas (Tailwind, fuentes y Firebase) para que la app abra sin internet.
 // NO toca las llamadas a Firestore/Auth: esas las maneja Firebase directamente.
 var PREFIX = 'calendar-' + self.registration.scope + '-';
-var VERSION = PREFIX + '5';
+var VERSION = PREFIX + '6';
 var ARCHIVOS = [
   "./",
   "css/estilos.css",
