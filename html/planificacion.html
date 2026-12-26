@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Calendar" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<script src="../js/install.js"></script>
   <title>Minimalist Calendar</title>
   <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="../images/favicon-32.png" sizes="32x32" type="image/png">
@@ -70,6 +71,7 @@
 
           <!-- Dropdown discreto -->
           <div id="dataDropdown" class="hidden absolute right-0 mt-2 w-48 rounded-xl bg-white dark:bg-darkCard border border-neutral-200 dark:border-darkBorder shadow-lg py-1.5 z-40 text-xs">
+            <button type="button" id="calendarInstall" class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>Install app</button>
             <button id="fullscreenBtn" class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 transition"><span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span>Full screen</button>
             <button id="notifyBtn" class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 transition"><span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span>Enable notifications</button>
             <button id="exportJsonBtn" class="w-full text-left px-3.5 py-2 hover:bg-neutral-100 dark:hover:bg-darkHover flex items-center gap-2 transition">

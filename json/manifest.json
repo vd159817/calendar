@@ -1,10 +1,10 @@
 {
   "name": "Calendar",
   "short_name": "Calendar",
-  "id": "../",
+  "id": "/calendar/",
   "start_url": "../html/agenda.html",
   "scope": "../",
-  "display": "fullscreen",
+  "display": "standalone",
   "background_color": "#111111",
   "theme_color": "#111111",
   "icons": [
@@ -24,9 +24,5 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ],
-  "display_override": [
-    "fullscreen",
-    "standalone"
   ]
 }
